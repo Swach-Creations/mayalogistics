@@ -1,0 +1,90 @@
+---
+import '../styles/globals.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { title, description = 'Maya Logistics is a Mangalore-based courier service for reliable domestic and international shipping.', noindex = false } = Astro.props;
+const path = Astro.url.pathname;
+const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content={description} />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#071b35" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="/maya-logistics-logo-enhanced.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={new URL(path, Astro.site ?? Astro.url).toString()} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-shell">
+        <a class="brand" href="/" aria-label="Maya Logistics home">
+          <span class="brand-mark"><img src="/maya-logistics-logo-enhanced.png" alt="Maya Logistics winged lion emblem" /></span>
+          <span class="brand-copy"><strong>MAYA</strong><small>LOGISTICS</small></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">Menu <span>+</span></button>
+        <nav class="site-navigation" id="site-navigation" aria-label="Main navigation">
+          <a class:list:active={isActive('/')} href="/">Home</a>
+          <a class:list:active={isActive('/company')} href="/company">Company</a>
+          <a class:list:active={isActive('/services')} href="/services">Services</a>
+          <a class:list:active={isActive('/faqs')} href="/faqs">FAQs</a>
+          <a class:list:active={isActive('/shipping-rules')} href="/shipping-rules">Shipping rules</a>
+          <a class:list:active={isActive('/contact')} href="/contact">Contact</a>
+        </nav>
+        <div class="nav-actions">
+          <a class="nav-track" href="/track">Track shipment <span>↗</span></a>
+          <a class="button button-red button-small" href="/request-quote">Get a quote <span>→</span></a>
+        </div>
+      </div>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <a class="brand brand-footer" href="/">
+            <span class="brand-mark"><img src="/maya-logistics-logo-enhanced.png" alt="Maya Logistics emblem" /></span>
+            <span class="brand-copy"><strong>MAYA</strong><small>LOGISTICS</small></span>
+          </a>
+          <p class="footer-intro">Reliable domestic and international courier service from Mangalore, built around clear communication and careful handling.</p>
+          <a class="whatsapp-link" href="https://wa.me/919187307510" target="_blank" rel="noreferrer">WhatsApp Maya <span>↗</span></a>
+        </div>
+        <div>
+          <p class="footer-label">Explore</p>
+          <a href="/company">About Maya</a><a href="/services">Services</a><a href="/track">Track shipment</a><a href="/faqs">FAQs</a>
+        </div>
+        <div>
+          <p class="footer-label">Start shipping</p>
+          <a href="/request-pickup">Request a pickup</a><a href="/request-quote">Request a quote</a><a href="/shipping-rules">Shipping rules</a><a href="/contact">Contact Maya</a>
+        </div>
+        <div>
+          <p class="footer-label">Launch note</p>
+          <p class="footer-note">Public phone, email, office address, partner artwork, and approved tracking source will be added before launch.</p>
+        </div>
+      </div>
+      <div class="container footer-bottom"><span>© {new Date().getFullYear()} Maya Logistics. All rights reserved.</span><span>Built for thoughtful shipping.</span></div>
+    </footer>
+  </body>
+</html>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const navigation = document.querySelector<HTMLElement>('.site-navigation');
+  toggle?.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!expanded));
+    navigation?.classList.toggle('is-open', !expanded);
+  });
+</script>

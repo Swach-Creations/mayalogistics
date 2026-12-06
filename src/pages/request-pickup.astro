@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import RequestForm from '../components/RequestForm';
+---
+
+<Layout title="Request a Pickup | Maya Logistics" description="Request a free doorstep parcel pickup in Mangalore from Maya Logistics. Staff review and confirm every pickup request.">
+  <main><section class="page-hero"><div class="container"><div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Request a pickup</span></div><span class="eyebrow" style="margin-top:28px;">Doorstep pickup</span><h1>We come to your <em class="highlight">doorstep.</em></h1><p>Doorstep pickup is free in our service area. Submit your details and Maya staff will review the request and confirm the next step.</p></div></section><section class="section"><div class="container form-shell"><aside class="form-aside"><span class="kicker">Free pickup</span><h2>Make the first handover <em class="highlight">easy.</em></h2><p>Have the parcel ready if possible, but you can still request help with packing. A pickup request means we have received your details; it is not confirmed until Maya staff review it.</p><div class="form-help"><b>What happens next</b><br />We review your address and parcel details, then contact you using the phone number you provide.</div><a class="whatsapp-link" href="https://wa.me/919187307510" target="_blank" rel="noreferrer">WhatsApp Maya <span>↗</span></a></aside><RequestForm client:load kind="pickup" /></div></section></main>
+</Layout>
