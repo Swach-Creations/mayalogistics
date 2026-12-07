@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import StaffTracking from './StaffTracking';
 import { api } from '../lib/api';
 
 type RequestRow = Record<string,string|null> & {id:string; reference_code:string; status:string};
@@ -62,5 +63,5 @@ export default function StaffDashboard() {
       <label>Request status <select className="form-select" value={current.status} disabled={busy} onChange={e=>status(e.target.value)}>
       {statuses.map(s=><option key={s}>{s}</option>)}</select></label></article>}</section>
     <section className="dashboard-card"><h2>Website content</h2>{entries.map(entry=><Editor key={entry.slug} entry={entry}
-      onSave={async value=>{await api('staff/content/'+entry.slug,'PUT',value);}}/>)}</section></div></main>;
+      onSave={async value=>{await api('staff/content/'+entry.slug,'PUT',value);}}/>)}</section><StaffTracking /></div></main>;
 }

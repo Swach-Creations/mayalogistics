@@ -6,6 +6,8 @@ import { db, migrate } from './db.mjs';
 import { encode, verify } from './account.mjs';
 import { startNotifications } from './mail.mjs';
 
+import tracking from './tracking-options.json' with { type: 'json' };
+
 const app = express();
 const production = process.env.NODE_ENV === 'production';
 const origin = process.env.SITE_ORIGIN || (production ? '' : 'http://localhost:4321');
@@ -47,7 +49,7 @@ app.post('/api/requests',async(req,res)=>{
 });
 app.get('/api/tracking/:number',async(req,res)=>{
   const number=field(req.params,'number',100,true).toUpperCase();
-  const {rows:[shipment]}=await db.query('SELECT tracking_number,public_status,last_updated,events FROM shipments WHERE tracking_number=$1 AND is_visible',[number]);
+  const {rows:[shipment]}=await db.query('SELECT tracking_number,courier,public_status,last_updated,events FROM shipments WHERE tracking_number=$1 AND is_visible',[number]);
   if (!shipment) return res.status(404).json({error:'No matching tracking update. Check the number or contact Maya on WhatsApp.'});
   shipment.events = Array.isArray(shipment.events) ? shipment.events.filter(e=>typeof e?.title==='string').map(({title,location,happened_at})=>({title,location,happened_at})) : [];
   res.json(shipment);
@@ -70,6 +72,36 @@ app.post('/api/staff/logout',async(req,res)=>{
   await db.query('DELETE FROM maya_sessions WHERE digest=$1',[digest(req.cookies.maya_session)]);
   res.clearCookie('maya_session',cookie).json({ok:true});
 });
+app.get('/api/staff/shipments/:number', async (req,res) => {
+  const number = field(req.params,'number',100,true).toUpperCase();
+  const {rows} = await db.query(
+    'SELECT tracking_number,courier,public_status,revision,is_visible FROM shipments WHERE tracking_number=$1',
+    [number]
+  );
+  res.json(rows[0] ?? null);
+});
+
+app.put('/api/staff/shipments/:number', async (req,res) => {
+  const number = field(req.params,'number',100,true).toUpperCase();
+  const courier = field(req.body,'courier',40,true);
+  const status = field(req.body,'status',60,true);
+  const location = field(req.body,'location',120);
+  const revision = req.body.revision;
+  if (!Object.hasOwn(tracking.couriers,courier) || !tracking.statuses.includes(status)) bad('Select a courier and status.');
+  if (revision !== null && (!Number.isSafeInteger(revision) || revision < 0)) bad('Look up the shipment again.');
+  const event = JSON.stringify([{title:status,location:location || null,happened_at:new Date().toISOString(),source:'staff'}]);
+  const returning = ' RETURNING tracking_number,courier,public_status,revision,is_visible';
+  const query = revision === null
+    ? 'INSERT INTO shipments(tracking_number,courier,public_status,events) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING'
+    : `UPDATE shipments SET courier=$2,public_status=$3,events=events || $4::jsonb,last_updated=now(),revision=revision+1
+       WHERE tracking_number=$1 AND revision=$5 AND (courier IS NULL OR courier=$2)`;
+  const values = [number,courier,status,event];
+  if (revision !== null) values.push(revision);
+  const {rows} = await db.query(query + returning,values);
+  if (!rows.length) return res.status(409).json({error:'The shipment changed. Look it up again before saving.'});
+  res.status(revision === null ? 201 : 200).json(rows[0]);
+});
+
 app.get('/api/staff/requests',async(req,res)=>{
   const {rows}=await db.query(`SELECT i.*,CASE WHEN n.sent_at IS NOT NULL THEN 'Sent' WHEN n.id IS NOT NULL THEN 'Pending' END AS email_confirmation
     FROM inquiries i LEFT JOIN maya_notifications n ON n.inquiry_id=i.id ORDER BY created_at DESC`);

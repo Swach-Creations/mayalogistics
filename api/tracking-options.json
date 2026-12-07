@@ -1,0 +1,12 @@
+{
+  "couriers": {
+    "DHL": "https://www.dhl.com/in-en/home/tracking.html",
+    "FedEx": "https://www.fedex.com/en-in/tracking.html",
+    "UPS": "https://www.ups.com/track",
+    "DPD": "https://www.dpd.com/en/",
+    "Aramex": "https://www.aramex.com/in/en/track/shipments",
+    "Blue Dart": "https://www.bluedart.com/tracking",
+    "Delhivery": "https://www.delhivery.com/tracking"
+  },
+  "statuses": ["Booked", "Picked up", "In transit", "Out for delivery", "Delivered", "Delayed", "Returned"]
+}

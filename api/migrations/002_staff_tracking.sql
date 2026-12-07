@@ -1,0 +1,2 @@
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS courier text;
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 0;
