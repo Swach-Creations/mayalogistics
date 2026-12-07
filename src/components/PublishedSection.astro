@@ -28,7 +28,8 @@ const { section } = Astro.props;
             box.append(link);
           }
         } else {
-          append('h2',content.title);
+          if (section !== 'home_intro') append('h2',content.title);
+          else if(content.title) { const headline=document.querySelector('h1'); if(headline && headline.textContent?.trim()!==content.title) headline.textContent=content.title; }
           append('p',content.body);
           if(section==='gallery' && /^https:\/\//i.test(content.photo||'')) {
             const photo=document.createElement('img');

@@ -25,3 +25,5 @@ All three forms save a reference and send requests to the staff desk. A pickup i
 Public tracking looks up an exact tracking number and returns visible status and events. Maya's approved tracking feed must populate shipments, using uppercase numbers and public-only events with title, location and happened_at. Until the provider is selected, real-time carrier synchronisation remains pending.
 
 Use the staff editor to save and publish section copy, an approved gallery photo URL, FAQs, services, careers, destinations and contact details. Draft sections fall back to the static website. The supplied service illustrations are distinct from the company photo gallery. For launch, confirm the Call number, email, address, featured destinations, partner artwork, domain and notification and tracking integrations with Maya.
+
+The coverage illustration uses Natural Earth public-domain land geometry distributed in world-atlas. The map illustrates global reach.
