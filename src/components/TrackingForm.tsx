@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 
+import options from '../../api/tracking-options.json';
+
 type TrackingEvent = { title: string; location?: string; happened_at?: string };
-type Shipment = { tracking_number: string; public_status: string; last_updated: string; events: TrackingEvent[] };
+type Shipment = { courier?: keyof typeof options.couriers; tracking_number: string; public_status: string; last_updated: string; events: TrackingEvent[] };
 
 type TrackingFormProps = { initialNumber?: string };
 
@@ -40,10 +42,11 @@ export default function TrackingForm({ initialNumber = '' }: TrackingFormProps) 
       </form>
       {message && <p className="form-error" role="alert">{message}</p>}
       {shipment && <div className="track-result">
-        <div className="track-status"><div><span className="kicker" style={{ color: '#ff9ba5' }}>Shipment {shipment.tracking_number}</span><h3>{shipment.public_status}</h3></div><span className="status-pill">Live update</span></div>
+        <div className="track-status"><div><span className="kicker" style={{ color: '#ff9ba5' }}>Shipment {shipment.tracking_number}</span><h3>{shipment.public_status}</h3></div><span className="status-pill">{shipment.courier ?? 'Shipment update'}</span></div>
         <div className="timeline">
-          {shipment.events.length ? shipment.events.map((item, index) => <div className="timeline-item" key={`${item.title}-${index}`}><span className="timeline-dot" /><div><strong>{item.title}</strong><span>{item.location ?? 'Maya Logistics network'}{item.happened_at ? ` · ${new Date(item.happened_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}</span></div></div>) : <p className="empty-state">Your shipment is in our system. Detailed events will appear when Maya’s approved tracking source is connected.</p>}
+          {shipment.events.length ? shipment.events.map((item, index) => <div className="timeline-item" key={`${item.title}-${index}`}><span className="timeline-dot" /><div><strong>{item.title}</strong><span>{item.location ?? 'Maya Logistics network'}{item.happened_at ? ` · ${new Date(item.happened_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}</span></div></div>) : <p className="empty-state">Your shipment is in our system. Maya staff will post further updates here.</p>}
         </div>
+        {shipment.courier && options.couriers[shipment.courier] && <p><a className="button button-outline" href={options.couriers[shipment.courier]} target="_blank" rel="noreferrer">Open {shipment.courier} tracking ↗</a></p>}
         <p className="form-footnote">Last updated {new Date(shipment.last_updated).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.</p>
       </div>}
     </div>
