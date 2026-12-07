@@ -1,0 +1,7 @@
+import pg from 'pg';
+import { readFile } from 'node:fs/promises';
+export const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+export async function migrate() {
+  const sql = await readFile(new URL('./migrations/001_operations.sql', import.meta.url), 'utf8');
+  await db.query('BEGIN; SELECT pg_advisory_xact_lock(951203); ' + sql + ' COMMIT;');
+}

@@ -1,64 +1,66 @@
-import { useEffect, useState } from 'react';
-import { getSupabaseClient, type InquiryStatus } from '../lib/supabase';
+import { useEffect, useState, type FormEvent } from 'react';
+import { api } from '../lib/api';
 
-type Inquiry = { id: string; reference_code: string; kind: string; full_name: string; phone: string; destination: string | null; message: string | null; status: InquiryStatus; created_at: string };
-type ContentItem = { id: string; slug: string; content: { title?: string; body?: string }; is_published: boolean };
+type RequestRow = Record<string,string|null> & {id:string; reference_code:string; status:string};
+type Entry = {slug:string; content:Record<string,string>; is_published:boolean};
+const sections=['services','faqs','gallery','careers','destinations','contact_details','home_intro'];
+const statuses=['new','reviewing','confirmed','closed'];
+const labels:Record<string,string>={full_name:'Customer',phone:'Phone',email:'Email',kind:'Request type',shipment_type:'Shipment type',
+  origin:'Origin',destination:'Destination',pickup_address:'Pickup address',pickup_pincode:'Pickup PIN',contents:'Contents',
+  approximate_weight:'Approximate weight',dimensions:'Dimensions',message:'Message',email_confirmation:'Confirmation email'};
+const describe=(error:unknown)=>error instanceof Error?error.message:'Unable to complete this action.';
 
-const statuses: InquiryStatus[] = ['new', 'reviewing', 'confirmed', 'closed'];
-
+function Editor({entry,onSave}:{entry:Entry;onSave:(entry:Entry)=>Promise<void>}) {
+  const [values,setValues]=useState(entry.content);
+  const [published,setPublished]=useState(entry.is_published);
+  const [notice,setNotice]=useState('');
+  const [busy,setBusy]=useState(false);
+  const keys=entry.slug==='contact_details'?['phone','email','address','whatsapp']:['title','body',...(entry.slug==='gallery'?['photo']:[])];
+  async function save(event:FormEvent) {
+    event.preventDefault(); setBusy(true); setNotice('');
+    try {await onSave({...entry,content:values,is_published:published});setNotice(published?'Published':'Saved as draft');}
+    catch(error){setNotice(describe(error));} finally {setBusy(false);}
+  }
+  return <details className="rule-card"><summary>{entry.slug.replaceAll('_',' ')}</summary><form onSubmit={save}>
+    {keys.map(key=><label className="form-field" key={key}>{key==='photo'?'Photo URL (HTTPS)':key}
+      <textarea className="input-control" value={values[key]||''} onChange={e=>setValues({...values,[key]:e.target.value})}/></label>)}
+    <label><input type="checkbox" checked={published} onChange={e=>setPublished(e.target.checked)}/> Show on website</label>
+    <button className="button button-dark" disabled={busy}>Save changes</button><p role="status">{notice}</p>
+  </form></details>;
+}
 export default function StaffDashboard() {
-  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-  const [content, setContent] = useState<ContentItem[]>([]);
-  const [selected, setSelected] = useState<Inquiry | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-
-  const load = async (): Promise<void> => {
-    const supabase = getSupabaseClient();
-    if (!supabase) { setError('Staff access is not connected yet.'); setLoading(false); return; }
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) { window.location.href = '/staff/login'; return; }
-    const [{ data: inquiryData, error: inquiryError }, { data: contentData, error: contentError }] = await Promise.all([
-      supabase.from('inquiries').select('id, reference_code, kind, full_name, phone, destination, message, status, created_at').order('created_at', { ascending: false }).limit(50),
-      supabase.from('site_content').select('id, slug, content, is_published').order('slug'),
-    ]);
-    setLoading(false);
-    if (inquiryError || contentError) { console.error('staff data load failed', inquiryError ?? contentError); setError('Some staff data could not be loaded. Check that your account has staff access.'); return; }
-    setInquiries((inquiryData ?? []) as Inquiry[]);
-    setContent((contentData ?? []) as ContentItem[]);
-  };
-
-  useEffect(() => { void load(); }, []);
-
-  const updateStatus = async (id: string, status: InquiryStatus): Promise<void> => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    const { error: updateError } = await supabase.from('inquiries').update({ status }).eq('id', id);
-    if (updateError) { console.error('inquiry status update failed', updateError); setError('That status could not be saved.'); return; }
-    setInquiries((current) => current.map((item) => item.id === id ? { ...item, status } : item));
-    setSelected((current) => current?.id === id ? { ...current, status } : current);
-  };
-
-  const updateContent = async (item: ContentItem, field: 'title' | 'body', value: string): Promise<void> => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    const next = { ...item.content, [field]: value };
-    const { error: updateError } = await supabase.from('site_content').update({ content: next }).eq('id', item.id);
-    if (updateError) { console.error('content update failed', updateError); setError('That content change could not be saved.'); return; }
-    setContent((current) => current.map((entry) => entry.id === item.id ? { ...entry, content: next } : entry));
-  };
-
-  const togglePublished = async (item: ContentItem): Promise<void> => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    const { error: updateError } = await supabase.from('site_content').update({ is_published: !item.is_published }).eq('id', item.id);
-    if (updateError) { console.error('content publish update failed', updateError); setError('That publish change could not be saved.'); return; }
-    setContent((current) => current.map((entry) => entry.id === item.id ? { ...entry, is_published: !item.is_published } : entry));
-  };
-
-  const signOut = async (): Promise<void> => { const supabase = getSupabaseClient(); await supabase?.auth.signOut(); window.location.href = '/staff/login'; };
-
-  if (loading) return <div className="login-wrap"><div className="empty-state">Loading the Maya staff desk…</div></div>;
-
-  return <div className="dashboard-shell"><div className="container dashboard-header"><div style={{ display: 'flex', justifyContent: 'space-between', gap: 18, alignItems: 'start' }}><div><span className="kicker">Maya staff desk</span><h1>Keep every request moving.</h1><p>Review customer enquiries, confirm next steps, and publish approved content.</p></div><button className="button button-outline" type="button" onClick={signOut}>Sign out</button></div></div><div className="container dashboard-grid"><section className="dashboard-card"><h2>Customer requests</h2>{error && <p className="form-error" role="alert">{error}</p>}<div className="inquiry-list">{inquiries.length ? inquiries.map((inquiry) => <button className="inquiry-item" type="button" key={inquiry.id} onClick={() => setSelected(inquiry)}><span style={{ textAlign: 'left' }}><strong>{inquiry.full_name}</strong><small>{inquiry.reference_code} · {inquiry.kind}{inquiry.destination ? ` · ${inquiry.destination}` : ''}</small></span><span className="inquiry-meta">{inquiry.status}</span></button>) : <div className="empty-state">No customer requests yet.</div>}</div>{selected && <div className="reference-card"><strong>{selected.reference_code}</strong><span>{selected.phone}{selected.message ? ` · ${selected.message}` : ''}</span><div style={{ display: 'flex', gap: 8, marginTop: 15, flexWrap: 'wrap' }}>{statuses.map((status) => <button className={`button ${selected.status === status ? 'button-dark' : 'button-outline'}`} style={{ padding: '8px 10px', fontSize: 10 }} type="button" key={status} onClick={() => void updateStatus(selected.id, status)}>{status}</button>)}</div></div>}</section><section className="dashboard-card"><h2>Content publishing</h2><p className="section-lead" style={{ fontSize: 13 }}>Edit approved copy here, then publish it when Maya is ready. Public pages can be wired to these entries as content is approved.</p><div className="inquiry-list">{content.length ? content.map((item) => <div className="rule-card" key={item.id}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}><h3>{item.slug}</h3><button className={`button ${item.is_published ? 'button-red' : 'button-outline'}`} style={{ padding: '7px 9px', fontSize: 9 }} type="button" onClick={() => void togglePublished(item)}>{item.is_published ? 'Published' : 'Draft'}</button></div><input className="input-control" style={{ marginTop: 14 }} value={item.content.title ?? ''} onChange={(event) => void updateContent(item, 'title', event.target.value)} aria-label={`${item.slug} title`} /><textarea className="input-control" style={{ marginTop: 8, minHeight: 80 }} value={item.content.body ?? ''} onChange={(event) => void updateContent(item, 'body', event.target.value)} aria-label={`${item.slug} body`} /></div>) : <div className="empty-state">No editable content has been seeded yet.</div>}</div></section></div></div>;
+  const [requests,setRequests]=useState<RequestRow[]>([]);
+  const [entries,setEntries]=useState<Entry[]>([]);
+  const [selected,setSelected]=useState('');
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(true);
+  async function load() {
+    const [rows,content]=await Promise.all([api<RequestRow[]>('staff/requests'),api<Entry[]>('staff/content')]);
+    setRequests(rows);
+    setEntries(sections.map(slug=>content.find(e=>e.slug===slug)??{slug,content:{},is_published:false}));
+  }
+  useEffect(()=>{load().catch(e=>setError(describe(e))).finally(()=>setBusy(false));},[]);
+  const current=requests.find(row=>row.id===selected);
+  async function status(value:string) {
+    setBusy(true);setError('');
+    try {await api('staff/requests/'+selected,'PATCH',{status:value});await load();}
+    catch(e){setError(describe(e));} finally{setBusy(false);}
+  }
+  async function logout() {
+    try {await api('staff/logout','POST',{});location.assign('/staff/login');}
+    catch(e){setError(describe(e));}
+  }
+  return <main className="container dashboard-shell"><div className="dashboard-header"><h1>Maya staff desk</h1>
+    <button className="button button-outline" onClick={logout}>Sign out</button></div>
+    {error && <p role="alert">{error}</p>}
+    <div className="dashboard-grid"><section className="dashboard-card"><h2>Customer requests</h2>
+    {busy&&<p role="status">Loading…</p>}{!busy&&!error&&!requests.length&&<p>No enquiries yet.</p>}
+    <div className="inquiry-list">{requests.map(row=><button className="inquiry-item" key={row.id} onClick={()=>setSelected(row.id)}>
+      <strong>{row.full_name}</strong><span>{row.reference_code} · {row.kind} · {row.status}</span></button>)}</div>
+    {current&&<article className="reference-card"><h3>{current.reference_code}</h3><dl>
+      {Object.entries(labels).filter(([key])=>current[key]).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{current[key]}</dd></div>)}</dl>
+      <label>Request status <select className="form-select" value={current.status} disabled={busy} onChange={e=>status(e.target.value)}>
+      {statuses.map(s=><option key={s}>{s}</option>)}</select></label></article>}</section>
+    <section className="dashboard-card"><h2>Website content</h2>{entries.map(entry=><Editor key={entry.slug} entry={entry}
+      onSave={async value=>{await api('staff/content/'+entry.slug,'PUT',value);}}/>)}</section></div></main>;
 }

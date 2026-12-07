@@ -1,9 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import TrackingForm from '../components/TrackingForm';
-const initialNumber = Astro.url.searchParams.get('number') ?? '';
 ---
 
 <Layout title="Track Shipment | Maya Logistics" description="Track a Maya Logistics shipment and see available public tracking events. Contact Maya on WhatsApp when a result is unavailable.">
-  <main><section class="page-hero"><div class="container"><div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Track shipment</span></div><span class="eyebrow" style="margin-top:28px;">Shipment tracking</span><h1>See where your shipment <em class="highlight">stands.</em></h1><p>Enter the tracking number shared with you by Maya or the approved courier partner. Only customer-safe shipment information is displayed here.</p></div></section><section class="section"><div class="container" style="max-width:860px;"><TrackingForm client:load initialNumber={initialNumber} /><div class="notice" style="margin-top:42px;"><div><strong>Tracking source note</strong><p style="margin-top:4px;">Maya’s approved live tracking provider is still to be connected. Until then, an unknown number shows a clear unavailable state rather than guessed shipment information.</p></div></div></div></section></main>
+  <main><section class="page-hero"><div class="container"><div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Track shipment</span></div><span class="eyebrow" style="margin-top:28px;">Shipment tracking</span><h1>See where your shipment <em class="highlight">stands.</em></h1><p>Enter the tracking number shared with you by Maya or the approved courier partner. Only customer-safe shipment information is displayed here.</p></div></section><section class="section"><div class="container" style="max-width:860px;"><TrackingForm client:load /><div class="notice" style="margin-top:42px;"><div><strong>Tracking source note</strong><p style="margin-top:4px;">Maya’s approved live tracking provider is still to be connected. Until then, an unknown number shows a clear unavailable state rather than guessed shipment information.</p></div></div></div></section></main>
 </Layout>
