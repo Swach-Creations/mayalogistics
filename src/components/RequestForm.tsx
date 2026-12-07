@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { getSupabaseClient, type InquiryKind } from '../lib/supabase';
+import { api, type InquiryKind } from '../lib/api';
 
 type RequestFormProps = {
   kind: InquiryKind;
@@ -21,11 +21,10 @@ type FormValues = {
 };
 
 const initialValues: FormValues = {
-  fullName: '', phone: '', email: '', shipmentType: 'Domestic export', origin: 'Mangalore, Karnataka',
+  fullName: '', phone: '', email: '', shipmentType: 'Domestic shipping', origin: 'Mangalore, Karnataka',
   destination: '', contents: '', weight: '', dimensions: '', pickupAddress: '', pincode: '', message: '',
 };
 
-const referenceCode = (): string => `MAYA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
 export default function RequestForm({ kind }: RequestFormProps) {
   const [values, setValues] = useState<FormValues>(initialValues);
@@ -48,44 +47,20 @@ export default function RequestForm({ kind }: RequestFormProps) {
       return;
     }
 
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      setError('The request service is not connected yet. Please use WhatsApp to reach Maya directly.');
-      return;
-    }
-
     setBusy(true);
-    const code = referenceCode();
-    const { error: submitError } = await supabase.from('inquiries').insert({
-      reference_code: code,
-      kind,
-      full_name: values.fullName.trim(),
-      phone: values.phone.trim(),
-      email: values.email.trim() || null,
-      shipment_type: values.shipmentType || null,
-      origin: values.origin.trim() || null,
-      destination: values.destination.trim() || null,
-      contents: values.contents.trim() || null,
-      approximate_weight: values.weight.trim() || null,
-      dimensions: values.dimensions.trim() || null,
-      pickup_address: values.pickupAddress.trim() || null,
-      pickup_pincode: values.pincode.trim() || null,
-      message: values.message.trim() || null,
-    });
-    setBusy(false);
-
-    if (submitError) {
-      console.error('inquiry submission failed', submitError);
-      setError('We could not save your request right now. Please try WhatsApp instead.');
-      return;
+    try {
+      const result = await api<{reference:string}>('requests', 'POST', {...values, kind});
+      setReference(result.reference);
+      setValues(initialValues);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Unable to save your request.');
+    } finally {
+      setBusy(false);
     }
-
-    setReference(code);
-    setValues(initialValues);
   };
 
   return (
-    <form className="form-card" onSubmit={handleSubmit} noValidate>
+    <form className="form-card" onSubmit={handleSubmit}>
       <h2>{title}</h2>
       <p className="section-lead">Share the essentials and our team will review the route, packing needs, and next best step.</p>
       <div className="form-grid" style={{ marginTop: 28 }}>
@@ -105,7 +80,7 @@ export default function RequestForm({ kind }: RequestFormProps) {
           <div className="form-field">
             <label htmlFor="shipmentType">Shipment type</label>
             <select className="form-select" id="shipmentType" value={values.shipmentType} onChange={(event) => update('shipmentType', event.target.value)}>
-              <option>Domestic export</option><option>International export</option><option>International import</option><option>Commercial shipment</option>
+              <option>Domestic shipping</option><option>International export</option><option>International import</option><option>Commercial shipment</option>
             </select>
           </div>
           <div className="form-field">

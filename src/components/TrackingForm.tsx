@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { getSupabaseClient } from '../lib/supabase';
+import { useEffect, useState, type FormEvent } from 'react';
+import { api } from '../lib/api';
 
 type TrackingEvent = { title: string; location?: string; happened_at?: string };
 type Shipment = { tracking_number: string; public_status: string; last_updated: string; events: TrackingEvent[] };
@@ -12,33 +12,24 @@ export default function TrackingForm({ initialNumber = '' }: TrackingFormProps) 
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
+  const lookup = async (value: string): Promise<void> => {
     setShipment(null);
     setMessage('');
-    const normalized = number.trim().toUpperCase();
-    if (!normalized) {
-      setMessage('Enter a tracking number to begin.');
-      return;
-    }
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      setMessage('Live tracking is not connected yet. Please use WhatsApp for help with your shipment.');
-      return;
-    }
+    if (!value.trim()) { setMessage('Enter a tracking number.'); return; }
     setBusy(true);
-    const { data, error } = await supabase.from('shipments').select('tracking_number, public_status, last_updated, events').eq('tracking_number', normalized).maybeSingle();
-    setBusy(false);
-    if (error) {
-      console.error('tracking lookup failed', error);
-      setMessage('Tracking is temporarily unavailable. Please try WhatsApp and our team will help.');
-      return;
-    }
-    if (!data) {
-      setMessage('We could not find that tracking number. Check the number and try again, or contact Maya for help.');
-      return;
-    }
-    setShipment({ tracking_number: String(data.tracking_number), public_status: String(data.public_status), last_updated: String(data.last_updated), events: Array.isArray(data.events) ? data.events as TrackingEvent[] : [] });
+    try {
+      setShipment(await api<Shipment>('tracking/' + encodeURIComponent(value.trim())));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Tracking is unavailable.');
+    } finally { setBusy(false); }
+  };
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get('number');
+    if (value) { setNumber(value); void lookup(value); }
+  }, []);
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void lookup(number);
   };
 
   return (

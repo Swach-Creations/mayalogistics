@@ -1,0 +1,51 @@
+---
+const { section } = Astro.props;
+---
+<maya-content data-section={section}><slot /></maya-content>
+<script>
+  import {api} from '../lib/api';
+  class MayaContent extends HTMLElement {
+    async connectedCallback() {
+      const section=this.dataset.section!;
+      try {
+        const content=await api<Record<string,string>|null>('content/'+section);
+        if (!content) return;
+        const box=document.createElement('div');
+        box.className='container published-content';
+        function append(tag:string,value:string) {
+          if(!value) return;
+          const element=document.createElement(tag);
+          element.textContent=value;
+          box.append(element);
+        }
+        if(section==='contact_details') {
+          append('p',content.address);
+          for (const [label,value,scheme] of [['Call',content.phone,'tel:'],['Email',content.email,'mailto:'],['WhatsApp',content.whatsapp,'https://wa.me/']]) {
+            if(!value) continue;
+            const link=document.createElement('a');
+            link.href=scheme+(label==='WhatsApp'?value.replace(/\D/g,''):value);
+            link.textContent=label+' '+value;
+            box.append(link);
+          }
+        } else {
+          if (section !== 'home_intro') append('h2',content.title);
+          else if(content.title) { const headline=document.querySelector('h1'); if(headline && headline.textContent?.trim()!==content.title) headline.textContent=content.title; }
+          append('p',content.body);
+          if(section==='gallery' && /^https:\/\//i.test(content.photo||'')) {
+            const photo=document.createElement('img');
+            photo.src=content.photo;photo.alt=content.title||'Maya Logistics gallery';photo.loading='lazy';box.append(photo);
+          }
+        }
+        if(box.childElementCount) this.replaceChildren(box);
+      } catch { /* The static page stays readable when the API is offline. */ }
+    }
+  }
+  customElements.define('maya-content',MayaContent);
+</script>
+<style is:global>
+  maya-content {display:block}
+  .published-content {padding-block:1.5rem}
+  .published-content p {white-space:pre-line}
+  .published-content a {display:block; margin-block:.7rem}
+  .published-content img {max-width:100%;height:auto}
+</style>

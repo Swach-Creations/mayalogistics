@@ -24,8 +24,8 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
     <meta property="og:description" content={description} />
     <meta property="og:image" content="/maya-logistics-logo-enhanced.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={new URL(path, Astro.site ?? Astro.url).toString()} />
+    <link rel="icon" type="image/png" href="/maya-logistics-logo-enhanced.png" />
+    {Astro.site && <link rel="canonical" href={new URL(path, Astro.site).toString()} />}
     <title>{title}</title>
   </head>
   <body>
@@ -37,12 +37,12 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
         </a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">Menu <span>+</span></button>
         <nav class="site-navigation" id="site-navigation" aria-label="Main navigation">
-          <a class:list:active={isActive('/')} href="/">Home</a>
-          <a class:list:active={isActive('/company')} href="/company">Company</a>
-          <a class:list:active={isActive('/services')} href="/services">Services</a>
-          <a class:list:active={isActive('/faqs')} href="/faqs">FAQs</a>
-          <a class:list:active={isActive('/shipping-rules')} href="/shipping-rules">Shipping rules</a>
-          <a class:list:active={isActive('/contact')} href="/contact">Contact</a>
+          <a class:list={[{active:isActive('/')}]} href="/">Home</a>
+          <a class:list={[{active:isActive('/company')}]} href="/company">Company</a>
+          <a class:list={[{active:isActive('/services')}]} href="/services">Services</a>
+          <a class:list={[{active:isActive('/faqs')}]} href="/faqs">FAQs</a>
+          <a class:list={[{active:isActive('/shipping-rules')}]} href="/shipping-rules">Shipping rules</a>
+          <a class:list={[{active:isActive('/contact')}]} href="/contact">Contact</a>
         </nav>
         <div class="nav-actions">
           <a class="nav-track" href="/track">Track shipment <span>↗</span></a>
@@ -69,10 +69,7 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
           <p class="footer-label">Start shipping</p>
           <a href="/request-pickup">Request a pickup</a><a href="/request-quote">Request a quote</a><a href="/shipping-rules">Shipping rules</a><a href="/contact">Contact Maya</a>
         </div>
-        <div>
-          <p class="footer-label">Launch note</p>
-          <p class="footer-note">Public phone, email, office address, partner artwork, and approved tracking source will be added before launch.</p>
-        </div>
+        
       </div>
       <div class="container footer-bottom"><span>© {new Date().getFullYear()} Maya Logistics. All rights reserved.</span><span>Built for thoughtful shipping.</span></div>
     </footer>
