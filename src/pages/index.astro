@@ -12,6 +12,13 @@ import Layout from '../layouts/Layout.astro';
           <h1>Move what matters, <em>with Maya.</em></h1>
           <PublishedSection section="home_intro"><p class="hero-description">Domestic and international courier services built around careful handling, practical routes, and clear communication from pickup to delivery.</p></PublishedSection>
           <div class="hero-actions"><a class="button button-red" href="/request-pickup">Request a pickup <span>→</span></a><a class="button button-outline" href="/request-quote">Request a quote <span>→</span></a></div>
+          <div class="hero-tracking">
+            <label for="quick-tracking">Track your shipment</label>
+            <form class="tracking-form" id="quick-track-form">
+              <input class="input-control" id="quick-tracking" placeholder="Enter your tracking number" />
+              <button class="button button-dark" type="submit">Track now <span aria-hidden="true">→</span></button>
+            </form>
+          </div>
           <div class="hero-note"><span><strong>20+ years</strong><br />of logistics experience</span><span><strong>220+ countries</strong><br />through a global courier network</span></div>
         </div>
         <div class="hero-visual" aria-label="Maya Logistics delivery service illustration">
@@ -21,13 +28,45 @@ import Layout from '../layouts/Layout.astro';
       </div>
     </section>
     <section class="stats-band"><div class="container stats-grid"><div class="stat"><div class="stat-value">220+</div><div class="stat-label">Countries served</div></div><div class="stat"><div class="stat-value">20+ years</div><div class="stat-label">Logistics experience</div></div><div class="stat"><div class="stat-value">20+ partners</div><div class="stat-label">Global courier network</div></div><div class="stat"><div class="stat-value">Free pickup</div><div class="stat-label">Door-to-door in our service area</div></div></div></section>
-    <section class="tracking-strip"><div class="container"><div class="tracking-box"><label for="quick-tracking">Track your shipment</label><form class="tracking-form" id="quick-track-form"><input class="input-control" id="quick-tracking" placeholder="Enter your tracking number" /><button class="button button-dark" type="submit">Track now →</button></form></div></div></section>
 
     <section class="section"><div class="container"><div class="section-header"><div><span class="kicker">Shipping, made simpler</span><h2>One team for every <em>kind of journey.</em></h2><p class="section-lead">Whether you are sending across India or across the world, Maya helps with the right service, careful packing, and a quote that reflects your actual parcel.</p></div><a class="button button-outline" href="/services">Explore services <span>→</span></a></div><div class="service-grid"><article class="service-card"><span class="service-icon">IN</span><h3>Domestic courier</h3><p>Reliable parcel and document delivery across India for personal and business shipments.</p><a href="/services#domestic">See domestic options →</a></article><article class="service-card"><span class="service-icon">GL</span><h3>International courier</h3><p>Ship imports and exports from Mangalore to 220+ countries through trusted partners.</p><a href="/services#international">See international options →</a></article><article class="service-card"><span class="service-icon">PK</span><h3>Packing & fragile handling</h3><p>Professional packing support for parcels that need more care before they travel.</p><a href="/request-pickup">Ask about packing →</a></article><article class="service-card"><span class="service-icon">EX</span><h3>Express documents</h3><p>Time-sensitive documents and parcels with a route selected for your priority.</p><a href="/request-quote">Request a quote →</a></article><article class="service-card"><span class="service-icon">FR</span><h3>Air & sea freight</h3><p>Freight support for larger, heavier shipments and commercial movement.</p><a href="/services#freight">Explore freight →</a></article><article class="service-card"><span class="service-icon">CO</span><h3>Cargo insurance</h3><p>Ask our team about available protection options for your shipment.</p><a href="/contact">Talk to Maya →</a></article></div></div></section>
 
     <section class="section section-tight" style="background: var(--blue-50);"><div class="container split-section"><div><span class="kicker">Why Maya</span><h2>More clarity at <em>every handover.</em></h2><p class="section-lead">Maya Logistics combines local care in Mangalore with the reach of a global courier network. We keep the process simple for people, families, students, exporters, and growing businesses.</p><div class="pill-list"><div><span>✓</span><b>Doorstep pickup</b> across Mangalore and nearby areas.</div><div><span>✓</span><b>Personalised quotes</b> confirmed after packing and weighing.</div><div><span>✓</span><b>Secure handling</b> with practical advice for your parcel.</div><div><span>✓</span><b>Shipment visibility</b> with updates from Maya staff.</div></div></div><div class="feature-card dark"><h3>From a local doorstep to a global destination.</h3><p>Built for standard parcels, documents, personal effects, student shipments, small business orders, and commercial exports.</p><div class="mini-stats"><div class="mini-stat"><strong>India</strong><span>Domestic delivery</span></div><div class="mini-stat"><strong>220+</strong><span>Countries reached</span></div><div class="mini-stat"><strong>Free</strong><span>Doorstep pickup</span></div><div class="mini-stat"><strong>Clear</strong><span>Human support</span></div></div></div></div></section>
 
-    <section class="section"><div class="container"><div class="section-header centered"><span class="kicker">Global reach</span><h2>International courier <em>from Mangalore.</em></h2><p class="section-lead">Share your destination with Maya for route options and a personalised quote.</p></div><PublishedSection section="destinations"><div class="map-art"><div class="map-copy"><strong>220+</strong><span>countries in our delivery network</span></div></div></PublishedSection><div class="pickup-banner"><div><h3>Free doorstep parcel pickup</h3><p>Request a pickup in Mangalore and our staff will review and confirm the next step.</p></div><a class="button button-red" href="/request-pickup">Request a pickup <span>→</span></a></div></div></section>
+    <section class="section" aria-labelledby="destinations-heading">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="kicker">Global reach</span>
+          <h2 id="destinations-heading">International courier <em>destinations.</em></h2>
+          <p class="section-lead">Share your destination with Maya for route options and a personalised quote.</p>
+        </div>
+        <div class="destination-layout">
+          <figure class="destination-map">
+            <img src="/media/delivery-network.svg" width="800" height="389" loading="lazy" alt="World map with markers for Mangalore, India, and the United States" />
+            <figcaption><strong>220+</strong> countries in our delivery network</figcaption>
+          </figure>
+          <article class="destination-card destination-featured">
+            <span class="destination-icon" aria-hidden="true">US</span>
+            <div>
+              <h3>United States</h3>
+              <p>Send parcels and documents from Mangalore.</p>
+            </div>
+          </article>
+          <article class="destination-card destination-other">
+            <span class="destination-icon" aria-hidden="true">↗</span>
+            <div>
+              <h3>Other destinations</h3>
+              <a href="/request-quote">Check route availability <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        </div>
+        <PublishedSection section="destinations" />
+        <div class="pickup-banner">
+          <div><h3>Free doorstep parcel pickup</h3><p>Request a pickup in Mangalore and our staff will review and confirm the next step.</p></div>
+          <a class="button button-red" href="/request-pickup">Request a pickup <span>→</span></a>
+        </div>
+      </div>
+    </section>
 
     <section class="section section-tight" style="background: var(--blue-50);"><div class="container"><div class="section-header centered"><span class="kicker">Our network</span><h2>Trusted global <em>courier partners.</em></h2><p class="section-lead">Maya works with established courier networks to help your shipment travel with the right route and support.</p></div><div class="partner-grid"><div class="partner-card"><strong>DHL</strong><span>GLOBAL NETWORK</span></div><div class="partner-card"><strong>FedEx</strong><span>EXPRESS</span></div><div class="partner-card"><strong>UPS</strong><span>WORLDWIDE</span></div><div class="partner-card"><strong>DPD</strong></div><div class="partner-card"><strong>Aramex</strong></div><div class="partner-card"><strong>Blue Dart</strong></div><div class="partner-card"><strong>Delhivery</strong></div></div><div style="text-align:center; margin-top:24px;"><a class="button button-outline" href="/track">Track a shipment <span>→</span></a></div></div></section>
 
