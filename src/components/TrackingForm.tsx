@@ -1,10 +1,34 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
+import TrackingHistory, { TrackingTime, type TrackingEvent } from './TrackingHistory';
 
 import options from '../../api/tracking-options.json';
 
-type TrackingEvent = { title: string; location?: string; happened_at?: string };
 type Shipment = { courier?: keyof typeof options.couriers; tracking_number: string; public_status: string; last_updated: string; events: TrackingEvent[] };
+
+const milestones = ['Booked', 'Picked up', 'In transit', 'Out for delivery', 'Delivered'];
+const exceptions = new Set(['Delayed', 'Returned']);
+
+function ShipmentProgress({ shipment }: { shipment: Shipment }) {
+  const isException = exceptions.has(shipment.public_status);
+  const stage = isException
+    ? milestones.indexOf(shipment.events.slice().reverse().find(event => milestones.includes(event.title))?.title ?? '')
+    : milestones.indexOf(shipment.public_status);
+
+  if (stage < 0) return null;
+  return <div className="shipment-progress">
+    {isException && <p className="tracking-muted">Last confirmed stage: <strong>{milestones[stage]}</strong></p>}
+    <ol className="shipment-milestones" aria-label={isException ? 'Progress before exception' : 'Shipment progress'}>
+      {milestones.map((label, index) => {
+        const state = index < stage || (isException && index === stage) ? 'completed' : index === stage ? 'current' : 'upcoming';
+        return <li key={label} className={state} aria-current={state === 'current' ? 'step' : undefined}>
+          <span className="milestone-marker" aria-hidden="true">{state === 'completed' ? '✓' : ''}</span>
+          <span className="milestone-label">{label}<span className="sr-only"> ({state})</span></span>
+        </li>;
+      })}
+    </ol>
+  </div>;
+}
 
 type TrackingFormProps = { initialNumber?: string };
 
@@ -35,20 +59,27 @@ export default function TrackingForm({ initialNumber = '' }: TrackingFormProps) 
   };
 
   return (
-    <div>
+    <div className="public-tracking">
       <form className="tracking-form" onSubmit={handleSubmit}>
-        <input className="input-control" aria-label="Tracking number" value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Enter your tracking number" />
+        <input className="input-control" aria-label="Tracking number" maxLength={100} value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Enter your tracking number" />
         <button className="button button-red" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Track shipment →'}</button>
       </form>
       {message && <p className="form-error" role="alert">{message}</p>}
-      {shipment && <div className="track-result">
-        <div className="track-status"><div><span className="kicker" style={{ color: '#ff9ba5' }}>Shipment {shipment.tracking_number}</span><h3>{shipment.public_status}</h3></div><span className="status-pill">{shipment.courier ?? 'Shipment update'}</span></div>
-        <div className="timeline">
-          {shipment.events.length ? shipment.events.map((item, index) => <div className="timeline-item" key={`${item.title}-${index}`}><span className="timeline-dot" /><div><strong>{item.title}</strong><span>{item.location ?? 'Maya Logistics network'}{item.happened_at ? ` · ${new Date(item.happened_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}</span></div></div>) : <p className="empty-state">Your shipment is in our system. Maya staff will post further updates here.</p>}
-        </div>
-        {shipment.courier && options.couriers[shipment.courier] && <p><a className="button button-outline" href={options.couriers[shipment.courier]} target="_blank" rel="noreferrer">Open {shipment.courier} tracking ↗</a></p>}
-        <p className="form-footnote">Last updated {new Date(shipment.last_updated).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.</p>
-      </div>}
+      {shipment && <section className="track-result" aria-labelledby="shipment-status">
+        <header className="track-status">
+          <h2 id="shipment-status">{shipment.public_status}</h2>
+          <ul className="shipment-meta">
+            <li>Tracking number <strong>{shipment.tracking_number}</strong></li>
+            {shipment.courier && <li>Courier <strong>{shipment.courier}</strong></li>}
+            {shipment.last_updated && <li>Last updated <TrackingTime value={shipment.last_updated} /></li>}
+          </ul>
+        </header>
+        <ShipmentProgress shipment={shipment} />
+        <TrackingHistory events={shipment.events} />
+        {shipment.courier && Object.hasOwn(options.couriers, shipment.courier) &&
+          <a className="button button-outline courier-tracking-link" href={options.couriers[shipment.courier]}
+            target="_blank" rel="noreferrer">Open {shipment.courier} tracking ↗</a>}
+      </section>}
     </div>
   );
 }
