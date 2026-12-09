@@ -3,8 +3,12 @@ import StaffTracking from './StaffTracking';
 import { api } from '../lib/api';
 
 type RequestRow = Record<string,string|null> & {id:string; reference_code:string; status:string};
-type Entry = {slug:string; content:Record<string,string>; is_published:boolean};
-const sections=['services','faqs','gallery','careers','destinations','contact_details','home_intro'];
+type Entry = {slug:Section; content:Record<string,string>; is_published:boolean};
+const sections = {
+  services: 'Services', faqs: 'FAQs', gallery: 'Gallery', careers: 'Careers',
+  destinations: 'Destinations', contact_details: 'Contact details', home_intro: 'Home intro',
+};
+type Section = keyof typeof sections;
 const statuses=['new','reviewing','confirmed','closed'];
 const labels:Record<string,string>={full_name:'Customer',phone:'Phone',email:'Email',kind:'Request type',shipment_type:'Shipment type',
   origin:'Origin',destination:'Destination',pickup_address:'Pickup address',pickup_pincode:'Pickup PIN',contents:'Contents',
@@ -22,11 +26,11 @@ function Editor({entry,onSave}:{entry:Entry;onSave:(entry:Entry)=>Promise<void>}
     try {await onSave({...entry,content:values,is_published:published});setNotice(published?'Published':'Saved as draft');}
     catch(error){setNotice(describe(error));} finally {setBusy(false);}
   }
-  return <details className="rule-card"><summary>{entry.slug.replaceAll('_',' ')}</summary><form onSubmit={save}>
-    {keys.map(key=><label className="form-field" key={key}>{key==='photo'?'Photo URL (HTTPS)':key}
+  return <details className="staff-content-editor"><summary>{sections[entry.slug]}</summary><form onSubmit={save}>
+    {keys.map(key=><label className="form-field" key={key}>{key==='photo'?'Photo URL (HTTPS)':key === 'whatsapp' ? 'WhatsApp' : key[0].toUpperCase() + key.slice(1)}
       <textarea className="input-control" value={values[key]||''} onChange={e=>setValues({...values,[key]:e.target.value})}/></label>)}
-    <label><input type="checkbox" checked={published} onChange={e=>setPublished(e.target.checked)}/> Show on website</label>
-    <button className="button button-dark" disabled={busy}>Save changes</button><p role="status">{notice}</p>
+    <label className="staff-publish-toggle"><input type="checkbox" checked={published} onChange={e=>setPublished(e.target.checked)}/> Show on website</label>
+    <div><button className="button button-dark" disabled={busy}>Save changes</button></div><small role="status">{notice}</small>
   </form></details>;
 }
 export default function StaffDashboard() {
@@ -38,7 +42,7 @@ export default function StaffDashboard() {
   async function load() {
     const [rows,content]=await Promise.all([api<RequestRow[]>('staff/requests'),api<Entry[]>('staff/content')]);
     setRequests(rows);
-    setEntries(sections.map(slug=>content.find(e=>e.slug===slug)??{slug,content:{},is_published:false}));
+    setEntries((Object.keys(sections) as Section[]).map(slug=>content.find(e=>e.slug===slug)??{slug,content:{},is_published:false}));
   }
   useEffect(()=>{load().catch(e=>setError(describe(e))).finally(()=>setBusy(false));},[]);
   const current=requests.find(row=>row.id===selected);
@@ -51,17 +55,47 @@ export default function StaffDashboard() {
     try {await api('staff/logout','POST',{});location.assign('/staff/login');}
     catch(e){setError(describe(e));}
   }
-  return <main className="container dashboard-shell"><div className="dashboard-header"><h1>Maya staff desk</h1>
-    <button className="button button-outline" onClick={logout}>Sign out</button></div>
-    {error && <p role="alert">{error}</p>}
-    <div className="dashboard-grid"><section className="dashboard-card"><h2>Customer requests</h2>
-    {busy&&<p role="status">Loading…</p>}{!busy&&!error&&!requests.length&&<p>No enquiries yet.</p>}
-    <div className="inquiry-list">{requests.map(row=><button className="inquiry-item" key={row.id} onClick={()=>setSelected(row.id)}>
-      <strong>{row.full_name}</strong><span>{row.reference_code} · {row.kind} · {row.status}</span></button>)}</div>
-    {current&&<article className="reference-card"><h3>{current.reference_code}</h3><dl>
-      {Object.entries(labels).filter(([key])=>current[key]).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{current[key]}</dd></div>)}</dl>
-      <label>Request status <select className="form-select" value={current.status} disabled={busy} onChange={e=>status(e.target.value)}>
-      {statuses.map(s=><option key={s}>{s}</option>)}</select></label></article>}</section>
-    <section className="dashboard-card"><h2>Website content</h2>{entries.map(entry=><Editor key={entry.slug} entry={entry}
-      onSave={async value=>{await api('staff/content/'+entry.slug,'PUT',value);}}/>)}</section><StaffTracking /></div></main>;
+  return <main className="dashboard-shell">
+    <div className="container staff-container">
+      <header className="dashboard-header">
+        <h1>Maya staff desk</h1>
+        <button className="staff-signout" onClick={logout}>Sign out</button>
+      </header>
+      <StaffTracking />
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="dashboard-grid">
+        <section className="dashboard-card">
+          <h2>Customer requests</h2>
+          {busy && <p className="tracking-muted" role="status">Loading…</p>}
+          {!busy && !error && !requests.length && <p className="tracking-muted">No enquiries yet.</p>}
+          {!!requests.length && <div className="inquiry-list">
+            {requests.map(row => <button className="inquiry-item" key={row.id} aria-pressed={row.id === selected}
+              onClick={() => setSelected(row.id)}>
+              <strong>{row.full_name}</strong>
+              <span>{row.reference_code} · {row.kind} · {row.status}</span>
+            </button>)}
+          </div>}
+          {current && <article className="reference-card">
+            <h3>{current.reference_code}</h3>
+            <dl className="staff-request-details">
+              {Object.entries(labels).filter(([key]) => current[key]).map(([key, label]) =>
+                <div key={key}><dt>{label}</dt><dd>{current[key]}</dd></div>)}
+            </dl>
+            <label className="form-field">Request status
+              <select className="form-select" value={current.status} disabled={busy} onChange={e => status(e.target.value)}>
+                {statuses.map(s => <option key={s}>{s}</option>)}
+              </select>
+            </label>
+          </article>}
+        </section>
+        <section className="dashboard-card">
+          <h2>Website content</h2>
+          <div className="staff-content-list">
+            {entries.map(entry => <Editor key={entry.slug} entry={entry}
+              onSave={async value => { await api('staff/content/' + entry.slug, 'PUT', value); }} />)}
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>;
 }

@@ -47,11 +47,19 @@ app.post('/api/requests',async(req,res)=>{
      field(d,'pickupAddress',600,kind==='pickup'),pin,field(d,'message',600)]);
   res.status(201).json({reference});
 });
+function trackingEvents(events) {
+  if (!Array.isArray(events)) return [];
+  return events.filter(event => typeof event?.title === 'string').map(({title,location,happened_at}) => ({
+    title,
+    location: typeof location === 'string' ? location : null,
+    happened_at: typeof happened_at === 'string' ? happened_at : null,
+  }));
+}
 app.get('/api/tracking/:number',async(req,res)=>{
   const number=field(req.params,'number',100,true).toUpperCase();
   const {rows:[shipment]}=await db.query('SELECT tracking_number,courier,public_status,last_updated,events FROM shipments WHERE tracking_number=$1 AND is_visible',[number]);
   if (!shipment) return res.status(404).json({error:'No matching tracking update. Check the number or contact Maya on WhatsApp.'});
-  shipment.events = Array.isArray(shipment.events) ? shipment.events.filter(e=>typeof e?.title==='string').map(({title,location,happened_at})=>({title,location,happened_at})) : [];
+  shipment.events = trackingEvents(shipment.events);
   res.json(shipment);
 });
 app.post('/api/staff/login',rateLimit({windowMs:600000,limit:50}),async(req,res)=>{
@@ -72,13 +80,16 @@ app.post('/api/staff/logout',async(req,res)=>{
   await db.query('DELETE FROM maya_sessions WHERE digest=$1',[digest(req.cookies.maya_session)]);
   res.clearCookie('maya_session',cookie).json({ok:true});
 });
+const staffShipmentFields = 'tracking_number,courier,public_status,revision,is_visible,events';
+
 app.get('/api/staff/shipments/:number', async (req,res) => {
   const number = field(req.params,'number',100,true).toUpperCase();
   const {rows} = await db.query(
-    'SELECT tracking_number,courier,public_status,revision,is_visible FROM shipments WHERE tracking_number=$1',
+    `SELECT ${staffShipmentFields} FROM shipments WHERE tracking_number=$1`,
     [number]
   );
-  res.json(rows[0] ?? null);
+  const [shipment] = rows;
+  res.json(shipment ? {...shipment, events: trackingEvents(shipment.events)} : null);
 });
 
 app.put('/api/staff/shipments/:number', async (req,res) => {
@@ -90,16 +101,18 @@ app.put('/api/staff/shipments/:number', async (req,res) => {
   if (!Object.hasOwn(tracking.couriers,courier) || !tracking.statuses.includes(status)) bad('Select a courier and status.');
   if (revision !== null && (!Number.isSafeInteger(revision) || revision < 0)) bad('Look up the shipment again.');
   const event = JSON.stringify([{title:status,location:location || null,happened_at:new Date().toISOString(),source:'staff'}]);
-  const returning = ' RETURNING tracking_number,courier,public_status,revision,is_visible';
   const query = revision === null
     ? 'INSERT INTO shipments(tracking_number,courier,public_status,events) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING'
     : `UPDATE shipments SET courier=$2,public_status=$3,events=events || $4::jsonb,last_updated=now(),revision=revision+1
        WHERE tracking_number=$1 AND revision=$5 AND (courier IS NULL OR courier=$2)`;
   const values = [number,courier,status,event];
   if (revision !== null) values.push(revision);
-  const {rows} = await db.query(query + returning,values);
-  if (!rows.length) return res.status(409).json({error:'The shipment changed. Look it up again before saving.'});
-  res.status(revision === null ? 201 : 200).json(rows[0]);
+  const {rows} = await db.query(query + ` RETURNING ${staffShipmentFields}`,values);
+  if (!rows.length) return res.status(409).json({error:revision === null
+    ? 'A shipment with this tracking number already exists. Use Find Shipment to open it.'
+    : 'The shipment changed. Look it up again before saving.'});
+  const [shipment] = rows;
+  res.status(revision === null ? 201 : 200).json({...shipment, events: trackingEvents(shipment.events)});
 });
 
 app.get('/api/staff/requests',async(req,res)=>{

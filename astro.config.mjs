@@ -7,7 +7,14 @@ import tailwind from '@astrojs/tailwind';
 // https://astro.build/config
 export default defineConfig({
   site: process.env.SITE_ORIGIN,
-  vite: { server: { proxy: { '/api': 'http://localhost:3001' } } },
+  vite: {
+    server: {
+      proxy: {
+        // Vite serves the shared tracking options as a client module in development.
+        '^/api/(?!tracking-options[.]json(?:[?]|$))': 'http://localhost:3001',
+      },
+    },
+  },
   integrations: [
     react(),
     tailwind({
