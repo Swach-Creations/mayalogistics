@@ -14,10 +14,11 @@ import Layout from '../layouts/Layout.astro';
           <div class="hero-actions"><a class="button button-red" href="/request-pickup">Request a pickup <span>→</span></a><a class="button button-outline" href="/request-quote">Request a quote <span>→</span></a></div>
           <div class="hero-tracking">
             <label for="quick-tracking">Track your shipment</label>
-            <form class="tracking-form" id="quick-track-form">
-              <input class="input-control" id="quick-tracking" placeholder="Enter your tracking number" />
+            <form class="tracking-form" action="/track" method="get">
+              <input class="input-control" id="quick-tracking" name="number" maxlength="100" required placeholder="Enter your tracking number" />
               <button class="button button-dark" type="submit">Track now <span aria-hidden="true">→</span></button>
             </form>
+            <a class="hero-carrier-link" href="/track#courier-tracking">Track directly with your courier <span aria-hidden="true">→</span></a>
           </div>
           <div class="hero-note"><span><strong>20+ years</strong><br />of logistics experience</span><span><strong>220+ countries</strong><br />through a global courier network</span></div>
         </div>
@@ -73,13 +74,3 @@ import Layout from '../layouts/Layout.astro';
     <section class="cta-section"><div class="container cta-grid"><div><span class="kicker" style="color:#ff9ba5;">Ready when you are</span><h2>Let’s get your shipment <em>moving.</em></h2><p>Tell us where it is going and we’ll help you choose the most practical next step.</p></div><div class="cta-card"><h3>Start with the details you have.</h3><p>You do not need to know the final price yet. Maya confirms the charge after packing and weighing.</p><div class="cta-card-actions"><a class="button button-red" href="/request-quote">Request a quote <span>→</span></a><a class="button button-outline" href="/request-pickup">Book a pickup <span>→</span></a></div></div></div></section>
   </main>
 </Layout>
-
-<script>
-  const form = document.querySelector<HTMLFormElement>('#quick-track-form');
-  const input = document.querySelector<HTMLInputElement>('#quick-tracking');
-  form?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const value = input?.value.trim();
-    window.location.href = value ? `/track?number=${encodeURIComponent(value)}` : '/track';
-  });
-</script>

@@ -6,7 +6,10 @@
     "DPD": "https://www.dpd.com/en/",
     "Aramex": "https://www.aramex.com/in/en/track/shipments",
     "Blue Dart": "https://www.bluedart.com/tracking",
-    "Delhivery": "https://www.delhivery.com/tracking"
+    "Delhivery": "https://www.delhivery.com/tracking",
+    "India Post": "https://www.indiapost.gov.in/",
+    "DTDC": "https://www.dtdc.com/track-your-shipment/",
+    "Ekart": "https://www.ekartlogistics.in/track-order"
   },
   "statuses": ["Booked", "Picked up", "In transit", "Out for delivery", "Delivered", "Delayed", "Returned"]
 }

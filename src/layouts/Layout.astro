@@ -37,6 +37,10 @@ const isActive = (href: string) => path === href || (href !== '/' && path.starts
         </a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">Menu <span>+</span></button>
         <nav class="site-navigation" id="site-navigation" aria-label="Main navigation">
+          <div class="mobile-nav-actions">
+            <a href="/track" aria-current={isActive('/track') ? 'page' : undefined}>Track shipment</a>
+            <a href="/request-quote" aria-current={isActive('/request-quote') ? 'page' : undefined}>Get a quote</a>
+          </div>
           <a class:list={[{active:isActive('/')}]} href="/">Home</a>
           <a class:list={[{active:isActive('/company')}]} href="/company">Company</a>
           <a class:list={[{active:isActive('/services')}]} href="/services">Services</a>
