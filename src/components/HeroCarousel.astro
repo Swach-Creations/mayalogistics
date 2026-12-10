@@ -1,0 +1,153 @@
+---
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+
+const slides = [
+  { file: 'domestic', title: 'Domestic Delivery', caption: 'Connecting destinations across India.', alt: 'Illustration of a Maya delivery truck on a palm-lined road' },
+  { file: 'air-freight', title: 'International Shipping', caption: 'Delivering beyond borders.', alt: 'Illustration of cargo being loaded at an airport' },
+  { file: 'pickup', title: 'Doorstep Pickup', caption: 'Convenient shipping from your doorstep.', alt: 'A courier handing a parcel to a customer at her door' },
+  { file: 'port', title: 'Freight Forwarding', caption: 'Reliable logistics solutions.', alt: 'Container cranes at a shipping terminal at sunset' },
+  { file: 'packing', title: 'Secure Packaging', caption: 'Every parcel handled with care.', alt: 'Illustration of a parcel being sealed at a warehouse packing station' },
+];
+const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) calc(100vw - 48px), (max-width: 1228px) 48vw, 578px';
+---
+
+<section class="showcase" aria-label="Maya shipping services" aria-roledescription="carousel">
+  <div class="pictures">
+    {slides.map(({file, title, caption, alt}, index) => {
+      const src = '/media/' + file + '.webp';
+      const srcset = '/media/' + file + '-480.webp 480w, ' + src + ' 1024w';
+      return <img src={index === 0 ? src : undefined} srcset={index === 0 ? srcset : undefined}
+        data-src={src} data-srcset={srcset} data-title={title} data-caption={caption}
+        class:list={[{ current: index === 0 }]} aria-hidden={index !== 0}
+        sizes={sizes} alt={alt} width="1024" height="512" decoding="async"
+        fetchpriority={index === 0 ? 'high' : undefined} />;
+    })}
+    <span class="hero-badge"><span></span> Across India &amp; worldwide</span>
+  </div>
+  <div class="plate">
+    <div class="caption" aria-atomic="true" aria-live="off"><h2>{slides[0].title}</h2><p>{slides[0].caption}</p></div>
+    <div class="controls" hidden>
+      <div class="dots" aria-label="Choose a service" role="group">
+        {slides.map(({title}, index) => <button type="button" aria-label={'Show ' + title} aria-current={index === 0 ? 'true' : undefined}><span></span></button>)}
+      </div>
+      <div class="transport">
+        <button type="button" data-step="-1" aria-label="Previous slide"><ChevronLeft size={18}/></button>
+        <button type="button" data-play aria-label="Pause slideshow"><Pause size={15}/><Play size={15}/></button>
+        <button type="button" data-step="1" aria-label="Next slide"><ChevronRight size={18}/></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .showcase { min-width: 0; isolation: isolate; overflow: hidden; border-radius: 18px; color: white; background: var(--navy-900); box-shadow: 0 16px 36px rgba(7,27,53,.14); }
+  .pictures { position: relative; aspect-ratio: 2 / 1; overflow: hidden; touch-action: pan-y pinch-zoom; }
+  .pictures::after { content: ''; position: absolute; inset: 78% 0 0; background: linear-gradient(transparent, rgba(7,27,53,.76)); pointer-events: none; }
+  .pictures img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .65s ease; }
+  .pictures img.current { opacity: 1; animation: drift 6s ease-out both; }
+  @keyframes drift { from { transform: scale(1); } to { transform: scale(1.035); } }
+  .showcase[data-still] img { animation-play-state: paused; }
+  .pictures .hero-badge { top: 14px; right: 14px; border-radius: 5px; padding: 6px 9px; font-size: 10px; }
+  .plate { padding: clamp(16px, 2vw, 26px); }
+  .caption h2 { font-size: clamp(22px, 2.3vw, 32px); color: white; }
+  .caption p { color: #dce6f0; font-size: 15px; margin-top: 4px; }
+  .controls, .dots, .transport { display: flex; align-items: center; }
+  .controls[hidden] { display: flex; visibility: hidden; }
+  .controls { justify-content: space-between; margin-top: 14px; border-top: 1px solid rgba(255,255,255,.2); padding-top: 9px; }
+  button { display: inline-grid; place-items: center; min-height: 44px; color: white; cursor: pointer; }
+  button:focus-visible { outline: 2px solid white; outline-offset: -2px; border-radius: 6px; }
+  .dots button { width: clamp(24px, 2vw, 32px); }
+  .dots span { border: 1px solid #aebfce; width: 6px; height: 6px; border-radius: 6px; }
+  .dots [aria-current] span { width: 18px; background: white; border-color: white; }
+  .transport button { width: 44px; border-radius: 50%; }
+  .transport button:hover { background: rgba(255,255,255,.12); }
+  [data-play] :global(svg:last-child), [data-play][data-paused] :global(svg:first-child) { display: none; }
+  [data-play][data-paused] :global(svg:last-child) { display: block; }
+  @media (prefers-reduced-motion: reduce) { .pictures img, .pictures img.current { transition: none; animation: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.showcase').forEach(root => {
+    const pictures = root.querySelector<HTMLElement>('.pictures')!;
+    const slides = Array.from(pictures.querySelectorAll('img'));
+    const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('.dots button'));
+    const play = root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = motion.matches;
+    let hovered = false;
+    let focused = false;
+    let visible = true;
+    let current = 0;
+    let requested = 0;
+    let timer: number;
+    let preloadTimer: number;
+
+    function load(index: number) {
+      const image = slides[index];
+      if (!image.src) {
+        image.srcset = image.dataset.srcset!;
+        image.src = image.dataset.src!;
+      }
+      return image.decode();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      clearTimeout(preloadTimer);
+      const stopped = paused || hovered || focused || document.hidden || !visible;
+      root.toggleAttribute('data-still', stopped);
+      play.toggleAttribute('data-paused', paused);
+      play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
+      root.querySelector('.caption')!.setAttribute('aria-live', stopped ? 'polite' : 'off');
+      if (!stopped) {
+        preloadTimer = window.setTimeout(() => load((current + 1) % slides.length).catch(() => {}), 3300);
+        timer = window.setTimeout(() => show(current + 1), 4500);
+      }
+    }
+    async function show(index: number) {
+      const next = (index + slides.length) % slides.length;
+      requested = next;
+      clearTimeout(timer);
+      try { await load(next); } catch { if (requested === next) schedule(); return; }
+      if (requested !== next) return;
+      slides[current].classList.remove('current');
+      slides[current].setAttribute('aria-hidden', 'true');
+      dots[current].removeAttribute('aria-current');
+      current = next;
+      const image = slides[current];
+      image.classList.add('current');
+      image.setAttribute('aria-hidden', 'false');
+      dots[current].setAttribute('aria-current', 'true');
+      root.querySelector('.caption h2')!.textContent = image.dataset.title!;
+      root.querySelector('.caption p')!.textContent = image.dataset.caption!;
+      schedule();
+    }
+    dots.forEach((dot, i) => dot.addEventListener('click', () => show(i)));
+    root.querySelectorAll<HTMLElement>('[data-step]').forEach(button =>
+      button.addEventListener('click', () => show(requested + Number(button.dataset.step))));
+    play.addEventListener('click', () => { paused = !paused; schedule(); });
+    motion.addEventListener('change', () => { paused = motion.matches; schedule(); });
+    root.addEventListener('pointerenter', event => { hovered = event.pointerType === 'mouse'; schedule(); });
+    root.addEventListener('pointerleave', () => { hovered = false; schedule(); });
+    root.addEventListener('focusin', () => { focused = true; schedule(); });
+    root.addEventListener('focusout', event => { focused = root.contains(event.relatedTarget as Node); schedule(); });
+    document.addEventListener('visibilitychange', schedule);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }).observe(root);
+
+    let start: { x: number; y: number } | undefined;
+    pictures.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' || !event.isPrimary) return;
+      start = { x: event.clientX, y: event.clientY };
+      pictures.setPointerCapture(event.pointerId);
+    });
+    pictures.addEventListener('pointercancel', () => { start = undefined; });
+    pictures.addEventListener('pointerup', event => {
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      start = undefined;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(requested + (dx < 0 ? 1 : -1));
+    });
+    root.querySelector<HTMLElement>('.controls')!.hidden = false;
+    schedule();
+  });
+</script>
