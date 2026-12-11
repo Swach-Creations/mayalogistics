@@ -1,6 +1,7 @@
 ---
 import { Truck, Globe, Package, Files, Ship, ShieldCheck } from 'lucide-react';
 import PublishedSection from '../components/PublishedSection.astro';
+import CourierDestinations from '../components/CourierDestinations.astro';
 import HeroCarousel from '../components/HeroCarousel.astro';
 import Layout from '../layouts/Layout.astro';
 ---
@@ -40,26 +41,7 @@ import Layout from '../layouts/Layout.astro';
           <h2 id="destinations-heading">International courier <em>destinations.</em></h2>
           <p class="section-lead">Share your destination with Maya for route options and a personalised quote.</p>
         </div>
-        <div class="destination-layout">
-          <figure class="destination-map">
-            <img src="/media/delivery-network.svg" width="800" height="389" loading="lazy" alt="World map with markers for Mangalore, India, and the United States" />
-            <figcaption><strong>220+</strong> countries in our delivery network</figcaption>
-          </figure>
-          <article class="destination-card destination-featured">
-            <span class="destination-icon" aria-hidden="true">US</span>
-            <div>
-              <h3>United States</h3>
-              <p>Send parcels and documents from Mangalore.</p>
-            </div>
-          </article>
-          <article class="destination-card destination-other">
-            <span class="destination-icon" aria-hidden="true">↗</span>
-            <div>
-              <h3>Other destinations</h3>
-              <a href="/request-quote">Check route availability <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
-        </div>
+        <CourierDestinations />
         <PublishedSection section="destinations" />
         <div class="pickup-banner">
           <div><h3>Free doorstep parcel pickup</h3><p>Request a pickup in Mangalore and our staff will review and confirm the next step.</p></div>

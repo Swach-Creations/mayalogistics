@@ -1,0 +1,146 @@
+---
+// Natural Earth 1 coordinates match the existing 800 × 389 world map.
+const origin = { x: 562, y: 191 };
+const destinations = [
+  { code: 'us', name: 'United States', x: 202, y: 125 },
+  { code: 'ca', name: 'Canada', x: 209, y: 83 },
+  { code: 'gb', name: 'United Kingdom', x: 396, y: 88 },
+  { code: 'de', name: 'Germany', x: 419, y: 95 },
+  { code: 'ae', name: 'United Arab Emirates', x: 515, y: 162 },
+  { code: 'sa', name: 'Saudi Arabia', x: 499, y: 161 },
+  { code: 'sg', name: 'Singapore', x: 626, y: 220 },
+  { code: 'au', name: 'Australia', x: 684, y: 287 },
+];
+const groups = [destinations.slice(0, 4), destinations.slice(4)];
+---
+
+<div class="destination-layout" data-destination-map>
+  <figure class="destination-map">
+    <div class="map-art">
+      <img src="/media/delivery-network.svg" width="800" height="389" loading="lazy" alt="World map illustrating courier routes from Mangalore, India" />
+      <svg class="map-overlay" viewBox="0 0 800 389" aria-hidden="true">
+        {destinations.map(({code, x, y}, index) => <path class:list={['shipping-route', { active: index === 0 }]} data-route={code}
+          d={`M ${origin.x} ${origin.y} Q ${(origin.x + x) / 2} ${Math.min(origin.y, y) - Math.min(66, Math.abs(origin.x - x) / 3 + 16)} ${x} ${y}`} />)}
+        <circle class="origin-marker" cx={origin.x} cy={origin.y} r="7" />
+        {destinations.map(({code, x, y}, index) => <g class:list={['destination-marker', { active: index === 0 }]} data-route={code}>
+          <circle class="marker-halo" cx={x} cy={y} r="11" />
+          <circle class="marker-dot" cx={x} cy={y} r="5" />
+        </g>)}
+      </svg>
+    </div>
+    <figcaption><strong>220+</strong> countries in our delivery network</figcaption>
+  </figure>
+  {groups.map((group, index) => (
+    <ul class:list={['destination-group', index === 0 ? 'destination-left' : 'destination-right']}>
+      {group.map(({code, name}) => (
+        <li>
+          <a class="country-card" href="/request-quote" data-country={code}>
+            <img src={`/media/destination-flags/${code}.svg`} width="28" height="21" alt="" loading="lazy" />
+            <span>{name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  ))}
+  <article class="destination-other">
+    <span class="destination-icon" aria-hidden="true">↗</span>
+    <div>
+      <h3>Other destinations</h3>
+      <a href="/request-quote">Check route availability <span aria-hidden="true">→</span></a>
+    </div>
+  </article>
+</div>
+
+<style>
+  .destination-layout {
+    display: grid;
+    grid-template-columns: minmax(148px, 1fr) minmax(0, 3.4fr) minmax(148px, 1fr);
+    grid-template-areas: 'left map right' 'other other other';
+    gap: 22px;
+    align-items: center;
+  }
+  .destination-map { grid-area: map; display: grid; justify-items: center; gap: 12px; margin: 0; }
+  .map-art { position: relative; width: 100%; }
+  .map-art img { width: 100%; height: auto; }
+  .map-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .shipping-route {
+    opacity: 0;
+    fill: none;
+    stroke: var(--red-600);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 3 7;
+  }
+  .shipping-route.active { opacity: 1; animation: route-flow 1.2s linear infinite; }
+  @keyframes route-flow { to { stroke-dashoffset: -20; } }
+  .origin-marker, .marker-dot { fill: var(--red-600); stroke: white; stroke-width: 2; }
+  .marker-halo { fill: var(--red-600); opacity: 0; transition: opacity .2s ease; }
+  .destination-marker.active .marker-halo { opacity: .28; }
+  figcaption {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--navy-900);
+    background: var(--white);
+    text-align: center;
+    font-size: 13px;
+  }
+  figcaption strong { margin-right: 3px; color: var(--red-700); font-family: 'Space Grotesk', sans-serif; font-size: 19px; }
+  .destination-group { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+  .destination-left { grid-area: left; }
+  .destination-right { grid-area: right; }
+  .country-card, .destination-other {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--soft);
+    color: var(--navy-900);
+  }
+  .country-card { min-height: 54px; height: 100%; padding: 8px 10px; font-size: 13px; font-weight: 700; line-height: 1.25; transition: border-color .2s ease, box-shadow .2s ease; }
+  .country-card img { flex: none; border-radius: 2px; }
+  .country-card:hover, .country-card:focus-visible { border-color: var(--red-600); box-shadow: 0 4px 12px rgba(7,27,53,.08); }
+  .country-card:focus-visible, .destination-other a:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 3px; }
+  .destination-other { grid-area: other; justify-self: center; padding: 12px 16px; }
+  .destination-other h3 { font-size: 16px; }
+  .destination-other a { color: var(--red-700); font-size: 13px; text-decoration: underline; text-underline-offset: .15em; }
+  .destination-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 8px; background: var(--red-100); color: var(--red-700); font-size: 12px; font-weight: 700; }
+
+  @media (max-width: 980px) {
+    .destination-layout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: 'map map' 'left right' 'other other';
+      max-width: 680px;
+      margin-inline: auto;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .destination-group { grid-auto-rows: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shipping-route.active { animation: none; }
+    .marker-halo, .country-card { transition: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll('[data-destination-map]').forEach(section => {
+    const cards = section.querySelectorAll<HTMLAnchorElement>('[data-country]');
+    const routes = section.querySelectorAll<SVGElement>('[data-route]');
+    function highlight(code = cards[0].dataset.country) {
+      routes.forEach(route => route.classList.toggle('active', route.dataset.route === code));
+    }
+    cards.forEach(card => {
+      const select = () => highlight(card.dataset.country);
+      card.addEventListener('pointerenter', select);
+      card.addEventListener('focus', select);
+      card.addEventListener('click', select);
+      card.addEventListener('pointerleave', () => {
+        const focused = section.querySelector<HTMLAnchorElement>('[data-country]:focus');
+        highlight(focused?.dataset.country);
+      });
+      card.addEventListener('blur', () => highlight());
+    });
+  });
+</script>
