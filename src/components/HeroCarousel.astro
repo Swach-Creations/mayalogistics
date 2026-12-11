@@ -99,8 +99,8 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
       play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
       root.querySelector('.caption')!.setAttribute('aria-live', stopped ? 'polite' : 'off');
       if (!stopped) {
-        preloadTimer = window.setTimeout(() => load((current + 1) % slides.length).catch(() => {}), 3300);
-        timer = window.setTimeout(() => show(current + 1), 4500);
+        preloadTimer = window.setTimeout(() => load((current + 1) % slides.length).catch(() => {}), 1800);
+        timer = window.setTimeout(() => show(current + 1), 3000);
       }
     }
     async function show(index: number) {
