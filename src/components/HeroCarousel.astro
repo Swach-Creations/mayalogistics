@@ -13,11 +13,11 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
 
 <section class="showcase" aria-label="Maya shipping services" aria-roledescription="carousel">
   <div class="pictures">
-    {slides.map(({file, title, caption, alt}, index) => {
+    {slides.map(({file, alt}, index) => {
       const src = '/media/' + file + '.webp';
       const srcset = '/media/' + file + '-480.webp 480w, ' + src + ' 1024w';
       return <img src={index === 0 ? src : undefined} srcset={index === 0 ? srcset : undefined}
-        data-src={src} data-srcset={srcset} data-title={title} data-caption={caption}
+        data-src={src} data-srcset={srcset}
         class:list={[{ current: index === 0 }]} aria-hidden={index !== 0}
         sizes={sizes} alt={alt} width="1024" height="512" decoding="async"
         fetchpriority={index === 0 ? 'high' : undefined} />;
@@ -25,7 +25,14 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
     <span class="hero-badge"><span></span> Across India &amp; worldwide</span>
   </div>
   <div class="plate">
-    <div class="caption" aria-atomic="true" aria-live="off"><h2>{slides[0].title}</h2><p>{slides[0].caption}</p></div>
+    <div class="captions">
+      {slides.map(({title, caption}, index) => (
+        <div class:list={['caption', { current: index === 0 }]} aria-hidden={index !== 0}>
+          <h2>{title}</h2><p>{caption}</p>
+        </div>
+      ))}
+    </div>
+    <span class="sr-only" data-caption-status aria-atomic="true" aria-live="off"></span>
     <div class="controls" hidden>
       <div class="dots" aria-label="Choose a service" role="group">
         {slides.map(({title}, index) => <button type="button" aria-label={'Show ' + title} aria-current={index === 0 ? 'true' : undefined}><span></span></button>)}
@@ -43,10 +50,15 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
   .showcase { min-width: 0; isolation: isolate; overflow: hidden; border-radius: 18px; color: white; background: var(--navy-900); box-shadow: 0 16px 36px rgba(7,27,53,.14); }
   .pictures { position: relative; aspect-ratio: 2 / 1; overflow: hidden; touch-action: pan-y pinch-zoom; }
   .pictures::after { content: ''; position: absolute; inset: 78% 0 0; background: linear-gradient(transparent, rgba(7,27,53,.76)); pointer-events: none; }
-  .pictures img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .65s ease; }
-  .pictures img.current { opacity: 1; animation: drift 6s ease-out both; }
-  @keyframes drift { from { transform: scale(1); } to { transform: scale(1.035); } }
-  .showcase[data-still] img { animation-play-state: paused; }
+  .pictures img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+  .pictures img.outgoing { opacity: 1; z-index: 0; }
+  .pictures img.current { opacity: 1; z-index: 1; }
+  .pictures::after { z-index: 2; }
+  .pictures .hero-badge { z-index: 3; }
+  .captions { display: grid; }
+  .caption { grid-area: 1 / 1; opacity: 0; visibility: hidden; }
+  .caption.current { opacity: 1; visibility: visible; }
+  .caption.outgoing { visibility: visible; }
   .pictures .hero-badge { top: 14px; right: 14px; border-radius: 5px; padding: 6px 9px; font-size: 10px; }
   .plate { padding: clamp(16px, 2vw, 26px); }
   .caption h2 { font-size: clamp(22px, 2.3vw, 32px); color: white; }
@@ -63,13 +75,14 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
   .transport button:hover { background: rgba(255,255,255,.12); }
   [data-play] :global(svg:last-child), [data-play][data-paused] :global(svg:first-child) { display: none; }
   [data-play][data-paused] :global(svg:last-child) { display: block; }
-  @media (prefers-reduced-motion: reduce) { .pictures img, .pictures img.current { transition: none; animation: none; } }
 </style>
 
 <script>
   document.querySelectorAll<HTMLElement>('.showcase').forEach(root => {
     const pictures = root.querySelector<HTMLElement>('.pictures')!;
     const slides = Array.from(pictures.querySelectorAll('img'));
+    const captions = Array.from(root.querySelectorAll<HTMLElement>('.caption'));
+    const status = root.querySelector<HTMLElement>('[data-caption-status]')!;
     const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('.dots button'));
     const play = root.querySelector<HTMLButtonElement>('[data-play]')!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -79,6 +92,8 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
     let visible = true;
     let current = 0;
     let requested = 0;
+    let request = 0;
+    let endFade: (() => void) | undefined;
     let timer: number;
     let preloadTimer: number;
 
@@ -90,42 +105,85 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
       }
       return image.decode();
     }
+    const isStopped = () => paused || hovered || focused || document.hidden || !visible;
+
     function schedule() {
       clearTimeout(timer);
       clearTimeout(preloadTimer);
-      const stopped = paused || hovered || focused || document.hidden || !visible;
-      root.toggleAttribute('data-still', stopped);
+      const stopped = isStopped();
       play.toggleAttribute('data-paused', paused);
       play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
-      root.querySelector('.caption')!.setAttribute('aria-live', stopped ? 'polite' : 'off');
+      status.setAttribute('aria-live', stopped ? 'polite' : 'off');
       if (!stopped) {
         preloadTimer = window.setTimeout(() => load((current + 1) % slides.length).catch(() => {}), 1800);
-        timer = window.setTimeout(() => show(current + 1), 3000);
+        timer = window.setTimeout(() => show(current + 1, true), 3000);
       }
     }
-    async function show(index: number) {
+    async function show(index: number, automatic = false) {
       const next = (index + slides.length) % slides.length;
+      const pending = ++request;
       requested = next;
       clearTimeout(timer);
-      try { await load(next); } catch { if (requested === next) schedule(); return; }
-      if (requested !== next) return;
-      slides[current].classList.remove('current');
-      slides[current].setAttribute('aria-hidden', 'true');
-      dots[current].removeAttribute('aria-current');
+      try { await load(next); } catch {
+        if (request === pending) {
+          requested = current;
+          schedule();
+        }
+        return;
+      }
+      if (request !== pending) return;
+      if ((automatic && isStopped()) || next === current) {
+        requested = current;
+        schedule();
+        return;
+      }
+
+      endFade?.();
+      const previous = current;
       current = next;
-      const image = slides[current];
-      image.classList.add('current');
-      image.setAttribute('aria-hidden', 'false');
-      dots[current].setAttribute('aria-current', 'true');
-      root.querySelector('.caption h2')!.textContent = image.dataset.title!;
-      root.querySelector('.caption p')!.textContent = image.dataset.caption!;
+      for (const [items, active] of [[slides, next], [captions, next]] as const) {
+        items[previous].classList.remove('current');
+        items[previous].setAttribute('aria-hidden', 'true');
+        items[active].classList.add('current');
+        items[active].setAttribute('aria-hidden', 'false');
+      }
+      dots[previous].removeAttribute('aria-current');
+      dots[next].setAttribute('aria-current', 'true');
+
+      if (!motion.matches) {
+        // Keep the previous photo fully opaque until the next one covers it.
+        slides[previous].classList.add('outgoing');
+        captions[previous].classList.add('outgoing');
+        const timing = { duration: 750, easing: 'ease-in-out' };
+        const animations = [
+          slides[next].animate([{ opacity: 0 }, { opacity: 1 }], timing),
+          captions[next].animate([{ opacity: 0 }, { opacity: 1 }], timing),
+          captions[previous].animate([{ opacity: 1 }, { opacity: 0 }], timing),
+        ];
+        const finish = () => {
+          slides[previous].classList.remove('outgoing');
+          captions[previous].classList.remove('outgoing');
+          animations.forEach(animation => animation.cancel());
+          endFade = undefined;
+        };
+        endFade = finish;
+        animations[0].finished.then(finish, () => {});
+      }
+
+      if (!automatic) {
+        status.textContent = `${captions[next].querySelector('h2')!.textContent}. ${captions[next].querySelector('p')!.textContent}`;
+      }
       schedule();
     }
     dots.forEach((dot, i) => dot.addEventListener('click', () => show(i)));
     root.querySelectorAll<HTMLElement>('[data-step]').forEach(button =>
       button.addEventListener('click', () => show(requested + Number(button.dataset.step))));
     play.addEventListener('click', () => { paused = !paused; schedule(); });
-    motion.addEventListener('change', () => { paused = motion.matches; schedule(); });
+    motion.addEventListener('change', () => {
+      paused = motion.matches;
+      if (motion.matches) endFade?.();
+      schedule();
+    });
     root.addEventListener('pointerenter', event => { hovered = event.pointerType === 'mouse'; schedule(); });
     root.addEventListener('pointerleave', () => { hovered = false; schedule(); });
     root.addEventListener('focusin', () => { focused = true; schedule(); });
