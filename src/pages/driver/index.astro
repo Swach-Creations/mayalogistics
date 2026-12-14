@@ -1,0 +1,12 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DeliveryUpdate from '../../components/DeliveryUpdate';
+---
+<Layout title="Driver Update | Maya Logistics" noindex>
+  <main class="dashboard-shell">
+    <div class="container staff-container">
+      <header class="dashboard-header"><h1>Driver update</h1></header>
+      <DeliveryUpdate client:only="react"><p slot="fallback" role="status">Loading…</p></DeliveryUpdate>
+    </div>
+  </main>
+</Layout>

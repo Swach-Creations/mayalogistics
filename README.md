@@ -27,3 +27,13 @@ In the staff desk, choose Create Shipment to enter a new courier tracking number
 Use the staff editor to save and publish section copy, an approved gallery photo URL, FAQs, services, careers, destinations and contact details. Draft sections fall back to the static website. The supplied service illustrations are distinct from the company photo gallery. For launch, confirm the Call number, email, address, featured destinations, partner artwork, domain and notification settings with Maya.
 
 The coverage illustration uses Natural Earth public-domain land geometry distributed in world-atlas. The map illustrates global reach.
+
+## Shipment automation
+
+For Delhivery B2C Scan Push, use a sandbox or a dedicated preview API and database first. Set a random `DELHIVERY_WEBHOOK_SECRET` of at least 32 characters on the API service and configure Delhivery to send that value in the `X-Maya-Carrier-Token` header to `POST /api/carrier/delhivery`. Keep the token in the provider settings and the API environment. The integration uses the documented Scan Push payload and only publishes recognised tracking milestones.
+
+Staff still confirm and book the shipment through Delhivery. To skip entering the waybill on the Maya staff desk, pass the exact confirmed Maya quote or pickup reference as the Delhivery order reference. The first matching scan registers the waybill and the request displays a link to customer tracking after refresh. Without a matching reference, register the waybill once under Delhivery and subsequent scans update it. Other carriers can continue using the manual workflow. Scan Push does not replay all missed events. Verify provider delivery logs and reconcile gaps using the provider's tracking portal and Maya staff updates.
+
+For Maya's own drivers, create a shipment with the Maya Local Delivery courier. Staff can generate a private update link and QR code for the assigned driver, and can revoke or replace the link at any time. The link expires after 24 hours. Keep the driver QR separate from any customer-facing parcel label. The driver can mark pickup and delivery on a phone without an admin login.
+
+The `shipment-automation-preview` branch exposes `/automation-preview/` with simulated data, independent of live credentials. To build the same demo locally, set `MAYA_AUTOMATION_DEMO=1` before building or starting Astro. Ordinary production builds omit this page.

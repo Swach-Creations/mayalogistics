@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AutomationPreview from '../components/AutomationPreview';
+
+export function getStaticPaths() {
+  const enabled = process.env.CF_PAGES_BRANCH === 'shipment-automation-preview' ||
+    process.env.MAYA_AUTOMATION_DEMO === '1';
+  return enabled ? [{ params: { automationPreview: 'automation-preview' } }] : [];
+}
+---
+<Layout title="Shipment Automation Preview | Maya Logistics" noindex>
+  <main class="dashboard-shell">
+    <div class="container staff-container">
+      <header class="dashboard-header"><h1>Shipment automation preview</h1></header>
+      <p>Try both workflows with sample data. This preview does not send bookings to a courier or update any real shipment.</p>
+      <AutomationPreview client:only="react"><p slot="fallback" role="status">Loading demo…</p></AutomationPreview>
+    </div>
+  </main>
+</Layout>

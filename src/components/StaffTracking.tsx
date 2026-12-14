@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import options from '../../api/tracking-options.json';
+import DriverLink, { type DriverGrant } from './DriverLink';
 import TrackingHistory, { type TrackingEvent } from './TrackingHistory';
 
 type Shipment = {
@@ -8,6 +9,7 @@ type Shipment = {
   courier: string | null;
   public_status: string;
   revision: number;
+  driver_link_expires_at: string | null;
   is_visible: boolean;
   events: TrackingEvent[];
 };
@@ -159,6 +161,12 @@ export default function StaffTracking() {
           <div role="status" className={notice ? 'form-status' : undefined}>{notice}</div>
           {editing && editor()}
           <TrackingHistory events={record.events ?? []} />
+          {record.courier === options.localCourier && record.is_visible &&
+            !['Delivered', 'Returned'].includes(record.public_status) && (
+              <DriverLink key={record.tracking_number} initialExpiry={record.driver_link_expires_at}
+                create={() => api<DriverGrant>(shipmentPath(record.tracking_number) + '/driver-link', 'POST', {})}
+                revoke={() => api(shipmentPath(record.tracking_number) + '/driver-link', 'DELETE', {})} />
+            )}
         </article>}
       </section>}
     </div>
@@ -174,6 +182,7 @@ export default function StaffTracking() {
           <select id="staff-courier" ref={courierInput} required className="form-select" value={courier} disabled={Boolean(record?.courier)}
             onChange={event => setCourier(event.target.value)}>
             <option value="">Choose courier</option>
+            <option>{options.localCourier}</option>
             {Object.keys(options.couriers).map(name => <option key={name}>{name}</option>)}
           </select>
         </div>

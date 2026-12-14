@@ -1,10 +1,11 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { db, migrate } from './db.mjs';
 import { encode, verify } from './account.mjs';
 import { startNotifications } from './mail.mjs';
+import { applyDelhiveryScan, delhiveryScan, digest, driverShipment, issueDriverLink, revokeDriverLink, webhookAuthorized } from './tracking-automation.mjs';
 
 import tracking from './tracking-options.json' with { type: 'json' };
 
@@ -16,12 +17,23 @@ app.disable('x-powered-by');
 app.use(express.json({limit:'40kb'}), cookieParser());
 app.use((req,res,next) => {
   res.set('Cache-Control','no-store');
+  next();
+});
+// Scan Push uses a dedicated secret and never accepts staff cookies as credentials.
+app.post('/api/carrier/delhivery',async(req,res)=>{
+  const secret=process.env.DELHIVERY_WEBHOOK_SECRET;
+  if (!secret || secret.length < 32) return res.sendStatus(503);
+  if (!req.is('application/json') || !webhookAuthorized(secret, req.get('X-Maya-Carrier-Token'))) return res.sendStatus(403);
+  const scan=delhiveryScan(req.body);
+  const result=scan ? await applyDelhiveryScan(scan) : 'ignored';
+  res.json({result});
+});
+app.use((req,res,next) => {
   if (!['GET','HEAD'].includes(req.method) && (req.headers.origin !== origin || !req.is('application/json')))
     return res.sendStatus(403);
   next();
 });
 const cookie = {httpOnly:true, secure:production, sameSite:'lax', path:'/api/staff'};
-const digest = token => createHash('sha256').update(token).digest('hex');
 const dummy = await encode(randomBytes(24).toString('hex'));
 function bad(message) { throw Object.assign(Error(message),{status:400}); }
 function field(data,name,max=200,required=false) {
@@ -80,7 +92,7 @@ app.post('/api/staff/logout',async(req,res)=>{
   await db.query('DELETE FROM maya_sessions WHERE digest=$1',[digest(req.cookies.maya_session)]);
   res.clearCookie('maya_session',cookie).json({ok:true});
 });
-const staffShipmentFields = 'tracking_number,courier,public_status,revision,is_visible,events';
+const staffShipmentFields = 'tracking_number,courier,public_status,revision,is_visible,events,driver_link_expires_at';
 
 app.get('/api/staff/shipments/:number', async (req,res) => {
   const number = field(req.params,'number',100,true).toUpperCase();
@@ -98,7 +110,7 @@ app.put('/api/staff/shipments/:number', async (req,res) => {
   const status = field(req.body,'status',60,true);
   const location = field(req.body,'location',120);
   const revision = req.body.revision;
-  if (!Object.hasOwn(tracking.couriers,courier) || !tracking.statuses.includes(status)) bad('Select a courier and status.');
+  if (!(courier === tracking.localCourier || Object.hasOwn(tracking.couriers,courier)) || !tracking.statuses.includes(status)) bad('Select a courier and status.');
   if (revision !== null && (!Number.isSafeInteger(revision) || revision < 0)) bad('Look up the shipment again.');
   const event = JSON.stringify([{title:status,location:location || null,happened_at:new Date().toISOString(),source:'staff'}]);
   const query = revision === null
@@ -115,8 +127,28 @@ app.put('/api/staff/shipments/:number', async (req,res) => {
   res.status(revision === null ? 201 : 200).json({...shipment, events: trackingEvents(shipment.events)});
 });
 
+app.post('/api/staff/shipments/:number/driver-link',async(req,res)=>{
+  const number=field(req.params,'number',100,true).toUpperCase();
+  const link=await issueDriverLink(number);
+  if (!link) return res.status(409).json({error:'Find an active Maya Local Delivery shipment to create a driver link.'});
+  res.status(201).json(link);
+});
+app.delete('/api/staff/shipments/:number/driver-link',async(req,res)=>{
+  await revokeDriverLink(field(req.params,'number',100,true).toUpperCase());
+  res.json({ok:true});
+});
+app.post('/api/driver/shipment',rateLimit({windowMs:60000,limit:180}),async(req,res)=>{
+  const {token,status}=req.body ?? {};
+  if (status !== undefined && !Object.hasOwn(tracking.driverTransitions,status)) bad('Choose a driver update.');
+  const shipment=await driverShipment(token,status);
+  if (!shipment) return res.status(404).json({error:'This driver link has expired or was revoked. Ask the Maya desk for a new link.'});
+  if (status && shipment.public_status !== status) return res.status(409).json({error:'The shipment status has changed. Refresh before updating.'});
+  res.json(shipment);
+});
+
 app.get('/api/staff/requests',async(req,res)=>{
-  const {rows}=await db.query(`SELECT i.*,CASE WHEN n.sent_at IS NOT NULL THEN 'Sent' WHEN n.id IS NOT NULL THEN 'Pending' END AS email_confirmation
+  const {rows}=await db.query(`SELECT i.*,ARRAY(SELECT s.tracking_number FROM shipments s WHERE s.inquiry_id=i.id ORDER BY s.created_at) AS tracking_numbers,
+    CASE WHEN n.sent_at IS NOT NULL THEN 'Sent' WHEN n.id IS NOT NULL THEN 'Pending' END AS email_confirmation
     FROM inquiries i LEFT JOIN maya_notifications n ON n.inquiry_id=i.id ORDER BY created_at DESC`);
   res.json(rows);
 });
