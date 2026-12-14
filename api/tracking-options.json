@@ -11,5 +11,10 @@
     "DTDC": "https://www.dtdc.com/track-your-shipment/",
     "Ekart": "https://www.ekartlogistics.in/track-order"
   },
+  "localCourier": "Maya Local Delivery",
+  "driverTransitions": {
+    "Picked up": ["Booked"],
+    "Delivered": ["Picked up", "In transit", "Out for delivery"]
+  },
   "statuses": ["Booked", "Picked up", "In transit", "Out for delivery", "Delivered", "Delayed", "Returned"]
 }

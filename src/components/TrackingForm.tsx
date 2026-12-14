@@ -4,12 +4,12 @@ import TrackingHistory, { TrackingTime, type TrackingEvent } from './TrackingHis
 
 import options from '../../api/tracking-options.json';
 
-type Shipment = { courier?: keyof typeof options.couriers; tracking_number: string; public_status: string; last_updated: string; events: TrackingEvent[] };
+type Shipment = { courier?: keyof typeof options.couriers | typeof options.localCourier; tracking_number: string; public_status: string; last_updated: string; events: TrackingEvent[] };
 
 const milestones = ['Booked', 'Picked up', 'In transit', 'Out for delivery', 'Delivered'];
 const exceptions = new Set(['Delayed', 'Returned']);
 
-function ShipmentProgress({ shipment }: { shipment: Shipment }) {
+export function ShipmentProgress({ shipment }: { shipment: Shipment }) {
   const isException = exceptions.has(shipment.public_status);
   const stage = isException
     ? milestones.indexOf(shipment.events.slice().reverse().find(event => milestones.includes(event.title))?.title ?? '')
@@ -76,7 +76,7 @@ export default function TrackingForm({ initialNumber = '' }: TrackingFormProps) 
         </header>
         <ShipmentProgress shipment={shipment} />
         <TrackingHistory events={shipment.events} />
-        {shipment.courier && Object.hasOwn(options.couriers, shipment.courier) &&
+        {shipment.courier && shipment.courier !== options.localCourier && Object.hasOwn(options.couriers, shipment.courier) &&
           <a className="button button-outline courier-tracking-link" href={options.couriers[shipment.courier]}
             target="_blank" rel="noreferrer">Open {shipment.courier} tracking ↗</a>}
       </section>}

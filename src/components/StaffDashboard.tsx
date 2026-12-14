@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import StaffTracking from './StaffTracking';
 import { api } from '../lib/api';
 
-type RequestRow = Record<string,string|null> & {id:string; reference_code:string; status:string};
+type RequestRow = Record<string,string|string[]|null> & {id:string; reference_code:string; status:string; tracking_numbers?:string[]};
 type Entry = {slug:Section; content:Record<string,string>; is_published:boolean};
 const sections = {
   services: 'Services', faqs: 'FAQs', gallery: 'Gallery', careers: 'Careers',
@@ -77,6 +77,11 @@ export default function StaffDashboard() {
           </div>}
           {current && <article className="reference-card">
             <h3>{current.reference_code}</h3>
+            {!!current.tracking_numbers?.length && <ul aria-label="Linked shipments">
+              {current.tracking_numbers.map(number => (
+                <li key={number}><a className="staff-signout" href={'/track/?number=' + encodeURIComponent(number)}>{number}</a></li>
+              ))}
+            </ul>}
             <dl className="staff-request-details">
               {Object.entries(labels).filter(([key]) => current[key]).map(([key, label]) =>
                 <div key={key}><dt>{label}</dt><dd>{current[key]}</dd></div>)}

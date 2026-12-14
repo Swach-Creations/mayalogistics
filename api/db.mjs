@@ -4,5 +4,6 @@ export const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max:
 export async function migrate() {
   const sql = await readFile(new URL('./migrations/001_operations.sql', import.meta.url), 'utf8');
   const trackingSql = await readFile(new URL('./migrations/002_staff_tracking.sql', import.meta.url), 'utf8');
-  await db.query('BEGIN; SELECT pg_advisory_xact_lock(951203); ' + sql + trackingSql + ' COMMIT;');
+  const automationSql = await readFile(new URL('./migrations/003_tracking_automation.sql', import.meta.url), 'utf8');
+  await db.query('BEGIN; SELECT pg_advisory_xact_lock(951203); ' + sql + trackingSql + automationSql + ' COMMIT;');
 }
