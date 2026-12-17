@@ -44,6 +44,7 @@ h1, h2, h3, h4 { line-height: 1.12; letter-spacing: -0.045em; }
 .company-nav { flex: none; position: relative; }
 .company-nav > summary { min-height: 44px; justify-content: flex-start; gap: 5px; color: #4a5b6f; font: inherit; font-size: 13px; font-weight: 700; }
 .company-nav > summary::-webkit-details-marker { display: none; }
+.company-nav > summary::after, .company-nav[open] > summary::after { content: none; }
 .company-nav > summary:hover, .company-nav.is-current > summary { color: var(--red-700); }
 .company-nav[open] summary svg { transform: rotate(180deg); }
 .company-links { position: absolute; top: 100%; left: 0; width: max-content; min-width: 190px; padding: 6px; margin: 0; list-style: none; background: var(--white); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 25px rgba(6,19,38,.12); }
