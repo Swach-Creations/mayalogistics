@@ -40,13 +40,17 @@ h1, h2, h3, h4 { line-height: 1.12; letter-spacing: -0.045em; }
 .site-header { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.94); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(217,226,234,.85); }
 .nav-shell { min-height: 72px; display: flex; align-items: center; gap: 28px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 168px; }
-.brand-mark { width: 36px; height: 42px; display: grid; place-items: center; overflow: hidden; }
-.brand-mark img { width: 46px; height: 54px; max-width: none; object-fit: cover; object-position: 50% 50%; }
-.site-header .brand-mark, .brand-footer .brand-mark { width: 42px; height: 46px; flex: none; overflow: visible; }
-.site-header .brand-mark img, .brand-footer .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
-.brand-copy { display: flex; flex-direction: column; line-height: .9; letter-spacing: .09em; }
-.brand-copy strong { font-size: 17px; color: var(--navy-900); }
-.brand-copy small { margin-top: 4px; font-size: 8px; color: var(--red-600); font-weight: 700; letter-spacing: .22em; }
+.brand-logo { width: clamp(130px, 14vw, 168px); height: auto; display: block; }
+.company-nav { flex: none; position: relative; }
+.company-nav > summary { min-height: 44px; justify-content: flex-start; gap: 5px; color: #4a5b6f; font: inherit; font-size: 13px; font-weight: 700; }
+.company-nav > summary::-webkit-details-marker { display: none; }
+.company-nav > summary::after, .company-nav[open] > summary::after { content: none; }
+.company-nav > summary:hover, .company-nav.is-current > summary { color: var(--red-700); }
+.company-nav[open] summary svg { transform: rotate(180deg); }
+.company-links { position: absolute; top: 100%; left: 0; width: max-content; min-width: 190px; padding: 6px; margin: 0; list-style: none; background: var(--white); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 25px rgba(6,19,38,.12); }
+.company-links a { display: block; padding: 10px 12px; border-radius: 6px; }
+.company-links a:hover, .company-links a:focus-visible { background: var(--blue-50); }
+:where(#mission, #gallery, #careers, #courier-partners) { scroll-margin-top: 90px; }
 .site-navigation { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 26px); flex: 1; }
 .site-navigation a, .nav-track { color: #4a5b6f; font-size: 13px; font-weight: 700; transition: color .2s ease; }
 .site-navigation a:hover, .site-navigation a[aria-current="page"], .nav-track:hover { color: var(--red-700); }
@@ -333,6 +337,8 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
   .nav-shell { min-height: 70px; justify-content: space-between; }
   .site-navigation { position: absolute; top: 70px; right: 16px; left: 16px; display: none; flex-direction: column; align-items: stretch; gap: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 15px 30px rgba(6,19,38,.12); }
   .site-navigation.is-open { display: flex; }
+  .company-nav > summary { padding-inline: 12px; }
+  .company-links { position: static; width: auto; margin-left: 12px; box-shadow: none; background: var(--soft); }
   .site-navigation a { padding: 13px 12px; border-radius: 7px; }
   .site-navigation a:hover { background: var(--blue-50); }
   .nav-actions { display: none; }
@@ -397,7 +403,7 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
 .service-card p { color: #e3eaf0; }
 .service-card a { align-self: flex-start; align-items: center; padding-top: 12px; min-height: 44px; text-underline-offset: 4px; }
 .service-card a:hover, .service-card a:focus-visible { text-decoration: underline; }
-:where(.site-header, .hero-copy, .site-footer) :is(a, button, input):focus-visible { outline: 2px solid var(--navy-700); outline-offset: 3px; }
+:where(.site-header, .hero-copy, .site-footer) :is(a, button, input, summary):focus-visible { outline: 2px solid var(--navy-700); outline-offset: 3px; }
 .service-card a:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 @media (min-width: 721px) and (max-width: 980px) {
   .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

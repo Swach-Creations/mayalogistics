@@ -6,7 +6,9 @@ import tailwind from '@astrojs/tailwind';
 
 // https://astro.build/config
 export default defineConfig({
-  site: process.env.SITE_ORIGIN,
+  site: process.env.SITE_ORIGIN || (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : undefined),
   vite: {
     server: {
       proxy: {
