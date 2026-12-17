@@ -12,7 +12,9 @@ module.exports = async function proxy(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const incoming = new URL(req.url, railwayOrigin);
   const rewritten = incoming.searchParams.get('__maya_path');
-  const path = incoming.pathname.startsWith('/api/') ? incoming.pathname : '/api/' + (rewritten ?? '');
+  const path = incoming.pathname === '/api/proxy' || incoming.pathname === '/maya-api'
+    ? '/api/' + (rewritten ?? '')
+    : incoming.pathname;
   if (!path.startsWith('/api/') || path === '/api/' || new URL(path, backend).pathname !== path) {
     return endWith(res, 404);
   }

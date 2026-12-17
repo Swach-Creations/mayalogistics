@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd .. && npm ci",
+  "buildCommand": "cd .. && npm run build && mkdir -p vercel/dist && cp -R dist/. vercel/dist/",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/:mayaPath*",
+      "destination": "/api/proxy?__maya_path=:mayaPath*"
+    }
+  ]
+}
