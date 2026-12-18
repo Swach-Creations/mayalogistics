@@ -1,9 +1,69 @@
 ---
+import { ArrowUpRight } from 'lucide-react';
 import PublishedSection from '../components/PublishedSection.astro';
 import Layout from '../layouts/Layout.astro';
 import RequestForm from '../components/RequestForm';
+import { shopLocation } from '../lib/shop-location';
 ---
 
 <Layout title="Contact Maya Logistics | Mangalore" description="Contact Maya Logistics in Mangalore for courier quotes, pickup requests, tracking help, and shipping questions.">
-  <main><section class="page-hero"><div class="container"><div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Contact</span></div><span class="eyebrow" style="margin-top:28px;">Contact Maya</span><h1>Let’s talk about <em class="highlight">your shipment.</em></h1><p>Send an enquiry or reach Maya on WhatsApp.</p></div></section><section class="section"><div class="container form-shell"><aside class="form-aside world-map-background"><span class="kicker">Mangalore support</span><h2>Clear answers, <em class="highlight">human support.</em></h2><p>Use this form for a general question, route check, packing question, or a request that does not fit the quote and pickup forms.</p><PublishedSection section="contact_details"><a class="button button-dark" href="https://wa.me/919187307510">WhatsApp +91 91873 07510</a></PublishedSection></aside><RequestForm client:only="react" kind="contact"><p slot="fallback" role="status">Loading form…</p></RequestForm></div></section></main>
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Contact</span></div>
+        <span class="eyebrow" style="margin-top:28px;">Contact Maya</span>
+        <h1>Let’s talk about <em class="highlight">your shipment.</em></h1>
+        <p>Send an enquiry or reach Maya on WhatsApp.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container form-shell">
+        <aside class="form-aside world-map-background">
+          <span class="kicker">Mangalore support</span>
+          <h2>Clear answers, <em class="highlight">human support.</em></h2>
+          <p>Use this form for a general question, route check, packing question, or a request that does not fit the quote and pickup forms.</p>
+          <PublishedSection section="contact_details">
+            <a class="button button-dark" href="https://wa.me/919187307510">WhatsApp +91 91873 07510</a>
+          </PublishedSection>
+        </aside>
+        <RequestForm client:only="react" kind="contact"><p slot="fallback" role="status">Loading form…</p></RequestForm>
+      </div>
+    </section>
+    <section class="section section-tight shop-section" id="shop-location" aria-labelledby="shop-location-heading">
+      <div class="container shop-grid">
+        <div>
+          <h2 id="shop-location-heading">Visit <em>Maya Logistics.</em></h2>
+          <address>
+            {shopLocation.street}<br />
+            {shopLocation.landmark}<br />
+            {shopLocation.city}
+          </address>
+          <a class="button button-red" href={shopLocation.directionsUrl} target="_blank" rel="noopener noreferrer">
+            Get directions <ArrowUpRight size={17} aria-hidden="true" />
+          </a>
+        </div>
+        <iframe
+          class="shop-map"
+          src={shopLocation.mapEmbedUrl}
+          title={`Google Maps location for ${shopLocation.name} in Mangaluru`}
+          width="640"
+          height="400"
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </section>
+  </main>
 </Layout>
+
+<style>
+  .shop-section { background: var(--blue-50); scroll-margin-top: 90px; }
+  .shop-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+  address { margin: 16px 0 24px; color: var(--muted); font-style: normal; }
+  .shop-grid a:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 4px; }
+  .shop-map { display: block; width: 100%; height: auto; min-height: 280px; aspect-ratio: 8 / 5; border: 1px solid var(--line); border-radius: 16px; background: var(--blue-100); }
+  @media (max-width: 720px) {
+    .shop-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
