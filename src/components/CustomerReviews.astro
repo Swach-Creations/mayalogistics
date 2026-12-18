@@ -1,0 +1,51 @@
+---
+import { ArrowUpRight, Star } from 'lucide-react';
+
+const googleReviews = 'https://www.google.com/maps/search/?api=1&query=Maya+Logistics+Mangaluru&query_place_id=ChIJZRnB6f5bozsRm9JNgv0JpbY';
+
+// Rating checked against Maya’s Google Business Profile and reviews displayed on its Grexa listing.
+const reviews = [
+  { name: 'Saurav Samar', quote: 'Everything reached safely, and the entire process was handled professionally.' },
+  { name: 'Nishanth Kotian', quote: 'Best international courier service in mangalore' },
+];
+---
+<section class="section section-tight customer-reviews" id="google-reviews" aria-labelledby="reviews-title">
+  <div class="container review-grid">
+    <div class="review-intro">
+      <span class="kicker">Google reviews</span>
+      <h2 id="reviews-title">What customers say <em>about Maya.</em></h2>
+      <p class="review-rating"><Star size={20} aria-hidden="true" /> <strong>4.7 out of 5</strong> on Google</p>
+      <a class="button button-light" href={googleReviews} target="_blank" rel="noopener noreferrer">See reviews on Google <ArrowUpRight size={16} aria-hidden="true" /></a>
+    </div>
+    <div class="review-cards">
+      {reviews.map(({name, quote}) => (
+        <figure class="review-card">
+          <p class="review-stars"><span aria-hidden="true">★★★★★</span><span class="sr-only">5 out of 5 stars</span></p>
+          <blockquote><p>“{quote}”</p></blockquote>
+          <figcaption><strong>{name}</strong><span>Google review</span></figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .customer-reviews { background: var(--navy-900); color: white; scroll-margin-top: 90px; }
+  .customer-reviews .kicker, .customer-reviews h2 em { color: #ff9ba5; }
+  .customer-reviews h2 { color: white; }
+  .review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(24px, 5vw, 60px); align-items: center; }
+  .review-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 22px; color: #e4edf5; }
+  .review-rating svg { fill: #ffcd78; color: #ffcd78; }
+  .review-intro a:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+  .review-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .review-card { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: clamp(16px, 3vw, 23px); background: var(--navy-800); border: 1px solid #345373; border-radius: 14px; }
+  .review-stars { color: #ffcd78; letter-spacing: .08em; }
+  .review-card figcaption { display: flex; flex-direction: column; gap: 3px; margin-top: auto; padding-top: 10px; color: #e4edf5; font-size: 13px; }
+  .review-card figcaption span { color: #bfd1e2; }
+  @media (max-width: 880px) {
+    .review-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .review-cards { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

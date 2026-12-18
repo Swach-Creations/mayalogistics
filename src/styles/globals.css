@@ -265,6 +265,8 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
 .mission-card.light p { color: var(--muted); }
 
 .site-footer { padding: 66px 0 24px; background: #f4f7fa; }
+.world-map-background { position: relative; isolation: isolate; }
+.world-map-background::before { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: url("/media/delivery-network.svg") center / min(94%, 900px) auto no-repeat; opacity: .07; }
 .footer-grid { display: grid; grid-template-columns: 1.6fr .8fr 1fr; gap: 34px; }
 .brand-footer { margin-bottom: 18px; }
 .footer-intro, .footer-note { max-width: 290px; color: var(--muted); font-size: 13px; }

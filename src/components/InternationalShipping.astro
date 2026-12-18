@@ -1,0 +1,93 @@
+---
+import { ArrowRight, CalendarCheck, CircleCheck, Globe, Package, Plane, Ship, Zap } from 'lucide-react';
+
+const services = [
+  { title: 'Express courier', description: 'For time-sensitive documents and parcels. Tell us your destination and delivery deadline so we can check available routes.', image: 'packing', alt: 'Parcels ready for dispatch at a packing station', href: '/services/#international', icon: Zap },
+  { title: 'Air freight', description: 'For larger or heavier international shipments that need to move quickly. Maya can help with packing and documentation.', image: 'air-freight', alt: 'Cargo aircraft on an airport tarmac', href: '/services/#international', icon: Plane },
+  { title: 'Ocean freight', description: 'For bulkier consignments and commercial shipments. Ask Maya to review sea freight options for your route.', image: 'port', alt: 'Containers and cranes at an international shipping port', href: '/services/#freight', icon: Ship },
+];
+
+const steps = [
+  { title: 'Request a pickup', description: 'Tell us what you are sending and where it needs to go.', icon: CalendarCheck },
+  { title: 'Pack and weigh', description: 'We review the contents, pack as needed, and confirm the final charge.', icon: Package },
+  { title: 'Ship worldwide', description: 'We book your shipment on the agreed courier or freight route.', icon: Globe },
+  { title: 'Track to delivery', description: 'Use your tracking number to follow the shipment to its destination.', icon: CircleCheck },
+];
+---
+
+<section class="section section-tight international-services" aria-labelledby="international-services-title">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="kicker">Shipping from India</span>
+        <h2 id="international-services-title">Three ways to <em>ship worldwide.</em></h2>
+        <p class="section-lead">Choose express courier, air freight or ocean freight based on what you’re sending and when it needs to arrive.</p>
+      </div>
+      <a class="button button-red" href="/request-quote/">Request a shipping quote <ArrowRight size={16} aria-hidden="true" /></a>
+    </div>
+    <div class="international-card-grid">
+      {services.map(({title, description, image, alt, href, icon: Icon}) => (
+        <article class="international-card">
+          <img src={`/media/${image}-480.webp`} srcset={`/media/${image}-480.webp 480w, /media/${image}.webp 1024w`} sizes="(max-width: 720px) 92vw, 33vw" width="1024" height="512" alt={alt} loading="lazy" decoding="async" />
+          <div class="international-card-copy">
+            <span class="service-icon"><Icon size={22} aria-hidden="true" /></span>
+            <h3>{title}</h3>
+            <p>{description}</p>
+            <a href={href} aria-label={`Learn more about ${title.toLowerCase()}`}>Learn more <ArrowRight size={16} aria-hidden="true" /></a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight process-section" aria-labelledby="shipping-process-title">
+  <div class="container">
+    <div class="section-header centered">
+      <span class="kicker">From pickup to delivery</span>
+      <h2 id="shipping-process-title">Send a parcel abroad <em>in four steps.</em></h2>
+    </div>
+    <ol class="shipping-steps">
+      {steps.map(({title, description, icon: Icon}) => (
+        <li>
+          <span class="step-icon"><Icon size={24} strokeWidth={1.7} aria-hidden="true" /></span>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .international-services, .process-section { background: var(--blue-50); }
+  .international-services { padding-bottom: 0; }
+  .international-services .section-header .button { flex: none; }
+  .international-services a:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 4px; }
+  .international-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .international-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: white; }
+  .international-card img { width: 100%; aspect-ratio: 2; height: auto; object-fit: cover; background: var(--blue-100); }
+  .international-card-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 11px; padding: clamp(18px, 3vw, 28px); }
+  .international-card-copy .service-icon { margin: 0; }
+  .international-card h3, .shipping-steps h3 { color: var(--navy-900); font-size: 21px; font-weight: 700; }
+  .international-card p, .shipping-steps p { color: var(--muted); font-size: 14px; }
+  .international-card a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; color: var(--navy-700); font-size: 14px; font-weight: 700; }
+  .international-card a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .shipping-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); counter-reset: shipping-step; list-style: none; padding: 0; margin: 0; text-align: center; }
+  .shipping-steps li { position: relative; counter-increment: shipping-step; padding: 0 14px; }
+  .shipping-steps li + li::before { content: ''; position: absolute; top: 28px; right: calc(50% + 28px); width: calc(100% - 56px); border-top: 1px solid #bacddb; }
+  .step-icon { position: relative; display: grid; width: 56px; height: 56px; place-items: center; margin: 0 auto 20px; color: var(--navy-700); border: 1px solid #bacddb; border-radius: 50%; background: white; }
+  .step-icon::after { content: counter(shipping-step); position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--red-700); color: white; font-size: 11px; font-weight: 700; }
+  .shipping-steps p { max-width: 220px; margin: 8px auto 0; }
+  @media (max-width: 880px) {
+    .international-services .section-header { display: block; }
+    .international-services .section-header .button { margin-top: 20px; }
+  }
+  @media (max-width: 720px) {
+    .international-card-grid { grid-template-columns: minmax(0, 1fr); }
+    .shipping-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 0; }
+    .shipping-steps li { padding-inline: 8px; }
+    .shipping-steps li:nth-child(odd)::before { content: none; }
+    .shipping-steps h3 { font-size: 18px; }
+  }
+</style>
