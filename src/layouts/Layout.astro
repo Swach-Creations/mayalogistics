@@ -1,5 +1,6 @@
 ---
 import { ChevronDown, Menu, X } from 'lucide-react';
+import { shopLocation } from '../lib/shop-location';
 import '../styles/globals.css';
 
 interface Props {
@@ -83,6 +84,7 @@ const companyLinks = [
         <div>
           <p class="footer-label">Start shipping</p>
           <a href="/request-pickup">Request a pickup</a><a href="/request-quote">Request a quote</a><a href="/shipping-rules">Shipping rules</a><a href="/contact">Contact Maya</a>
+          <a href={shopLocation.directionsUrl} target="_blank" rel="noopener noreferrer">Get directions <span aria-hidden="true">↗</span></a>
         </div>
         
       </div>
