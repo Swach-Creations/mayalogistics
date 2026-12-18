@@ -1,0 +1,46 @@
+---
+interface Props {
+  image: 'domestic' | 'air-freight' | 'packing';
+  alt: string;
+  caption: string;
+}
+
+const { image, alt, caption } = Astro.props;
+const src = `/media/${image}.webp`;
+---
+<figure class="editorial-photo">
+  <img
+    src={src}
+    srcset={`/media/${image}-480.webp 480w, ${src} 1024w`}
+    sizes="(max-width: 572px) calc(100vw - 32px), (max-width: 720px) 540px, (max-width: 980px) calc(100vw - 48px), 600px"
+    width="1024"
+    height="512"
+    alt={alt}
+    loading="lazy"
+    decoding="async"
+  />
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .editorial-photo {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--navy-900);
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+
+  figcaption {
+    padding: 14px clamp(16px, 3vw, 24px);
+    color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+  }
+</style>
