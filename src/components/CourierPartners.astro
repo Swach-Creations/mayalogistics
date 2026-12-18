@@ -1,0 +1,51 @@
+---
+import { ArrowRight } from 'lucide-react';
+import options from '../../api/tracking-options.json';
+
+const partners = [
+  { name: 'DHL', logo: 'dhl' },
+  { name: 'FedEx', logo: 'fedex' },
+  { name: 'UPS', logo: 'ups' },
+  { name: 'DPD', logo: 'dpd' },
+  { name: 'Aramex', logo: 'aramex' },
+  { name: 'Blue Dart', logo: 'blue-dart' },
+  { name: 'Delhivery', logo: 'delhivery' },
+] as const;
+---
+<section class="section section-tight courier-partners" id="courier-partners" aria-labelledby="courier-partners-title">
+  <div class="container">
+    <div class="section-header centered">
+      <span class="kicker">Our network</span>
+      <h2 id="courier-partners-title">Trusted global <em>courier partners.</em></h2>
+      <p class="section-lead">Check your shipment directly with the courier named on your tracking details.</p>
+    </div>
+    <ul class="courier-logo-grid" role="list">
+      {partners.map(({name, logo}) => (
+        <li>
+          <a class="partner-card" href={options.couriers[name]} target="_blank" rel="noopener noreferrer" aria-label={`Track with ${name} (opens in a new tab)`}>
+            <img src={`/media/courier-logos/${logo}.webp`} width="132" height="44" alt="" decoding="async" loading="lazy" />
+            <strong>{name}</strong>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="partner-action">
+      <a class="button button-outline" href="/track/#courier-tracking">More courier tracking options <ArrowRight size={16} aria-hidden="true" /></a>
+    </div>
+  </div>
+</section>
+<style>
+  .courier-partners { background: var(--blue-50); }
+  .courier-logo-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+  .courier-logo-grid .partner-card { height: 100%; padding: 16px 10px; }
+  .courier-logo-grid .partner-card:hover { border-color: var(--navy-700); }
+  .courier-logo-grid img { width: min(100%, 116px); height: 40px; object-fit: contain; }
+  .partner-action { text-align: center; margin-top: 24px; }
+  .courier-partners a:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 4px; }
+  @media (max-width: 1020px) {
+    .courier-logo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 620px) {
+    .courier-logo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

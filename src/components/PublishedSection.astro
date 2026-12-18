@@ -29,7 +29,10 @@ const { section } = Astro.props;
           }
         } else {
           if (section !== 'home_intro') append('h2',content.title);
-          else if(content.title) { const headline=document.querySelector('h1'); if(headline && headline.textContent?.trim()!==content.title) headline.textContent=content.title; }
+          else if (content.title) {
+            const tagline = this.parentElement?.querySelector('[data-home-tagline]');
+            if (tagline && tagline.textContent?.trim() !== content.title) tagline.textContent = content.title;
+          }
           append('p',content.body);
           if(section==='gallery' && /^https:\/\//i.test(content.photo||'')) {
             const photo=document.createElement('img');
