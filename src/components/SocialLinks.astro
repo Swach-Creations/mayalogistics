@@ -1,0 +1,87 @@
+---
+import { Instagram, MapPin, MessageCircle, X, Youtube } from 'lucide-react';
+
+interface Props {
+  headingId: string;
+}
+
+const { headingId } = Astro.props;
+const socialLinks = [
+  { label: 'Instagram', href: 'https://www.instagram.com/maya_logistics_mangaluru/', icon: Instagram },
+  { label: 'YouTube', href: 'https://www.youtube.com/@mayalogistics-q5f', icon: Youtube },
+  { label: 'X', href: 'https://x.com/MayaLogistec', icon: X },
+  { label: 'Google Business Profile', href: 'https://share.google/VByEXdMIpKqIt8Zo0', icon: MapPin },
+  { label: 'WhatsApp', href: 'https://wa.me/917019680324', icon: MessageCircle },
+];
+---
+
+<section class="social-links" aria-labelledby={headingId}>
+  <h2 class="social-title" id={headingId}>Connect with Maya</h2>
+  <ul class="social-list" role="list">
+    {socialLinks.map(({ label, href, icon: Icon }) => (
+      <li>
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+          <span>{label}</span>
+          <span class="sr-only"> (opens in a new tab)</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .social-links {
+    margin-top: 24px;
+  }
+
+  .social-title {
+    color: var(--navy-900);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .social-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .social-list li {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .social-list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--navy-900);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .social-list :global(svg) {
+    flex-shrink: 0;
+    color: var(--red-700);
+  }
+
+  .social-list a:hover {
+    border-color: var(--red-700);
+    color: var(--red-700);
+  }
+
+  .social-list a:focus-visible {
+    outline: 2px solid var(--navy-700);
+    outline-offset: 2px;
+  }
+</style>

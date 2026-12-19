@@ -1,5 +1,6 @@
 ---
 import { ChevronDown, Menu, X } from 'lucide-react';
+import SocialLinks from '../components/SocialLinks.astro';
 import { shopLocation } from '../lib/shop-location';
 import '../styles/globals.css';
 
@@ -87,6 +88,9 @@ const companyLinks = [
           <a href={shopLocation.directionsUrl} target="_blank" rel="noopener noreferrer">Get directions <span aria-hidden="true">↗</span></a>
         </div>
         
+      </div>
+      <div class="container">
+        <SocialLinks headingId="footer-social-heading" />
       </div>
       <div class="container footer-bottom"><span>© {new Date().getFullYear()} Maya Logistics. All rights reserved.</span><span>Built for thoughtful shipping.</span></div>
     </footer>
