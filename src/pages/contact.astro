@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import PublishedSection from '../components/PublishedSection.astro';
 import Layout from '../layouts/Layout.astro';
 import RequestForm from '../components/RequestForm';
+import SocialLinks from '../components/SocialLinks.astro';
 import { shopLocation } from '../lib/shop-location';
 ---
 
@@ -25,6 +26,7 @@ import { shopLocation } from '../lib/shop-location';
           <PublishedSection section="contact_details">
             <a class="button button-dark" href="https://wa.me/919187307510">WhatsApp +91 91873 07510</a>
           </PublishedSection>
+          <SocialLinks headingId="contact-social-heading" />
         </aside>
         <RequestForm client:only="react" kind="contact"><p slot="fallback" role="status">Loading form…</p></RequestForm>
       </div>
