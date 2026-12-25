@@ -115,8 +115,8 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
       play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
       status.setAttribute('aria-live', stopped ? 'polite' : 'off');
       if (!stopped) {
-        preloadTimer = window.setTimeout(() => load((current + 1) % slides.length).catch(() => {}), 1800);
-        timer = window.setTimeout(() => show(current + 1, true), 3000);
+        preloadTimer = window.setTimeout(() => load((current + 1) % slides.length).catch(() => {}), 200);
+        timer = window.setTimeout(() => show(current + 1, true), 1500);
       }
     }
     async function show(index: number, automatic = false) {
@@ -154,7 +154,7 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
         // Keep the previous photo fully opaque until the next one covers it.
         slides[previous].classList.add('outgoing');
         captions[previous].classList.add('outgoing');
-        const timing = { duration: 750, easing: 'ease-in-out' };
+        const timing = { duration: 450, easing: 'ease-in-out' };
         const animations = [
           slides[next].animate([{ opacity: 0 }, { opacity: 1 }], timing),
           captions[next].animate([{ opacity: 0 }, { opacity: 1 }], timing),
@@ -189,7 +189,16 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
     root.addEventListener('focusin', () => { focused = true; schedule(); });
     root.addEventListener('focusout', event => { focused = root.contains(event.relatedTarget as Node); schedule(); });
     document.addEventListener('visibilitychange', schedule);
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }).observe(root);
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); });
+    observer.observe(root);
+    window.addEventListener('pagehide', () => {
+      clearTimeout(timer);
+      clearTimeout(preloadTimer);
+      endFade?.();
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) schedule();
+    });
 
     let start: { x: number; y: number } | undefined;
     pictures.addEventListener('pointerdown', event => {

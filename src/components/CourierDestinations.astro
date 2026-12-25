@@ -28,7 +28,7 @@ const groups = [destinations.slice(0, 4), destinations.slice(4)];
         </g>)}
       </svg>
     </div>
-    <figcaption><strong>220+</strong> countries in our delivery network</figcaption>
+    <figcaption data-count-target="220" data-count-suffix="+"><strong data-count-value aria-hidden="true">220+</strong><span class="sr-only">220+</span> countries in our delivery network</figcaption>
   </figure>
   {groups.map((group, index) => (
     <ul class:list={['destination-group', index === 0 ? 'destination-left' : 'destination-right']}>
@@ -85,7 +85,7 @@ const groups = [destinations.slice(0, 4), destinations.slice(4)];
     text-align: center;
     font-size: 13px;
   }
-  figcaption strong { margin-right: 3px; color: var(--red-700); font-family: 'Space Grotesk', sans-serif; font-size: 19px; }
+  figcaption strong { display: inline-block; min-width: 4ch; margin-right: 3px; color: var(--red-700); font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-variant-numeric: tabular-nums; text-align: center; }
   .destination-group { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
   .destination-left { grid-area: left; }
   .destination-right { grid-area: right; }
@@ -142,5 +142,80 @@ const groups = [destinations.slice(0, 4), destinations.slice(4)];
       });
       card.addEventListener('blur', () => highlight());
     });
+
+    const counter = section.querySelector<HTMLElement>('[data-count-target]');
+    const valueEl = counter?.querySelector<HTMLElement>('[data-count-value]');
+    if (counter && valueEl) {
+      const target = Number(counter.dataset.countTarget);
+      const suffix = counter.dataset.countSuffix ?? '';
+      const finalText = `${target}${suffix}`;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      let hasAnimated = false;
+      let rafId = 0;
+
+      const finish = () => {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        valueEl.textContent = finalText;
+        hasAnimated = true;
+      };
+
+      const startAnimation = () => {
+        if (hasAnimated) return;
+        hasAnimated = true;
+        if (motion.matches || !Number.isFinite(target) || target <= 0) {
+          valueEl.textContent = finalText;
+          return;
+        }
+        const duration = 1600;
+        const start = performance.now();
+        const step = (now: number) => {
+          if (motion.matches) {
+            finish();
+            return;
+          }
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          if (progress >= 1) {
+            valueEl.textContent = finalText;
+            rafId = 0;
+            return;
+          }
+          valueEl.textContent = String(Math.round(eased * target));
+          rafId = requestAnimationFrame(step);
+        };
+        rafId = requestAnimationFrame(step);
+      };
+
+      if (motion.matches || !('IntersectionObserver' in window)) {
+        finish();
+      } else {
+        valueEl.textContent = '0';
+        const observer = new IntersectionObserver(
+          entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+              observer.disconnect();
+              startAnimation();
+            }
+          },
+          { threshold: 0.25 },
+        );
+        observer.observe(counter);
+        motion.addEventListener('change', () => {
+          if (motion.matches) {
+            observer.disconnect();
+            finish();
+          }
+        });
+        window.addEventListener('pagehide', () => {
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        });
+      }
+    }
   });
 </script>
