@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "configured": false,
+  "currency": "INR",
+  "originCountries": [
+    { "code": "IN", "name": "India", "enabled": true }
+  ],
+  "maxWeightKg": 70,
+  "volumetricDivisor": null,
+  "rounding": {
+    "belowThresholdKg": 20,
+    "belowStepKg": 0.5,
+    "atThresholdStepKg": 1,
+    "aboveStepKg": 1
+  },
+  "gst": {
+    "enabled": false,
+    "ratePercent": 18,
+    "label": "GST"
+  },
+  "shipmentTypes": [
+    "Non-Documents",
+    "Documents",
+    "Commercial Shipment"
+  ],
+  "pincodeCountries": ["AU", "NZ"],
+  "medicinePolicy": {
+    "requiresReview": true,
+    "allowInstantRate": false,
+    "maxWeightKg": 1,
+    "maxSupplyMonths": 3,
+    "notice": "Medicine shipments require staff review and supporting documentation (such as a valid prescription and purchase invoice) before acceptance. Availability depends on destination-country regulations."
+  },
+  "additionalCharges": [],
+  "zones": {},
+  "services": []
+}

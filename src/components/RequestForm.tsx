@@ -1,5 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, type InquiryKind } from '../lib/api';
+import type { QuotePrefillDetail } from './ShippingCalculator';
 
 type RequestFormProps = {
   kind: InquiryKind;
@@ -31,12 +32,59 @@ export default function RequestForm({ kind }: RequestFormProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reference, setReference] = useState('');
+  const [prefillNotice, setPrefillNotice] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  const fullNameRef = useRef<HTMLInputElement>(null);
 
   const isQuote = kind === 'quote';
   const isPickup = kind === 'pickup';
   const title = useMemo(() => isQuote ? 'Request a clear, tailored quote' : isPickup ? 'Arrange a doorstep pickup' : 'Send an enquiry to Maya', [isQuote, isPickup]);
 
   const update = (key: keyof FormValues, value: string): void => setValues((current) => ({ ...current, [key]: value }));
+
+  useEffect(() => {
+    if (!isQuote) return;
+    const handlePrefill = (event: Event) => {
+      const detail = (event as CustomEvent<QuotePrefillDetail>).detail;
+      if (!detail) return;
+
+      const mappedType = detail.shipmentType === 'Commercial Shipment'
+        ? 'Commercial shipment'
+        : 'International export';
+
+      const originParts = [detail.pickupLocation, detail.originPincode, detail.originName].filter(Boolean);
+      const destinationParts = [detail.destinationName, detail.destinationPincode].filter(Boolean);
+      const summaryLines = [
+        detail.serviceName ? `Selected service: ${detail.serviceName}` : '',
+        detail.estimateText ? `Estimated charge: ${detail.estimateText} (estimate only)` : '',
+        detail.chargeableWeightKg ? `Chargeable weight: ${detail.chargeableWeightKg} kg` : '',
+        `Shipment category: ${detail.shipmentType}`,
+        detail.isMedicine ? 'Contains medicine: Yes (staff review & documentation required)' : 'Contains medicine: No',
+      ].filter(Boolean);
+
+      setValues((current) => ({
+        ...current,
+        shipmentType: mappedType,
+        origin: originParts.length ? originParts.join(', ') : current.origin,
+        destination: destinationParts.join(', ') || current.destination,
+        contents: detail.isMedicine ? 'Medicine (prescription review required)' : detail.shipmentType,
+        weight: detail.weightKg ? `${detail.weightKg} kg` : current.weight,
+        dimensions: detail.dimensions || current.dimensions,
+        message: summaryLines.join('\n').slice(0, 600),
+      }));
+      setError('');
+      setReference('');
+      setPrefillNotice('Shipment details copied from the calculator. Add your name and phone number to request your quote.');
+
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.setTimeout(() => {
+        fullNameRef.current?.focus({ preventScroll: true });
+      }, 250);
+    };
+
+    window.addEventListener('maya:quote-prefill', handlePrefill);
+    return () => window.removeEventListener('maya:quote-prefill', handlePrefill);
+  }, [isQuote]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -52,6 +100,7 @@ export default function RequestForm({ kind }: RequestFormProps) {
       const result = await api<{reference:string}>('requests', 'POST', {...values, kind});
       setReference(result.reference);
       setValues(initialValues);
+      setPrefillNotice('');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to save your request.');
     } finally {
@@ -60,13 +109,19 @@ export default function RequestForm({ kind }: RequestFormProps) {
   };
 
   return (
-    <form className="form-card" onSubmit={handleSubmit}>
+    <form ref={formRef} className="form-card" onSubmit={handleSubmit}>
       <h2>{title}</h2>
       <p className="section-lead">Share the essentials and our team will review the route, packing needs, and next best step.</p>
+      {prefillNotice && (
+        <div className="calc-prefill-banner" role="status">
+          <span>{prefillNotice}</span>
+          <button type="button" aria-label="Dismiss notice" onClick={() => setPrefillNotice('')}>×</button>
+        </div>
+      )}
       <div className="form-grid" style={{ marginTop: 28 }}>
         <div className="form-field">
           <label htmlFor="fullName">Full name <span>*</span></label>
-          <input className="input-control" id="fullName" value={values.fullName} onChange={(event) => update('fullName', event.target.value)} placeholder="Your name" required />
+          <input ref={fullNameRef} className="input-control" id="fullName" value={values.fullName} onChange={(event) => update('fullName', event.target.value)} placeholder="Your name" required />
         </div>
         <div className="form-field">
           <label htmlFor="phone">Phone number <span>*</span></label>

@@ -4,7 +4,8 @@
   "description": "",
   "scripts": {
     "start": "node server.mjs",
-    "provision": "node provision.mjs"
+    "provision": "node provision.mjs",
+    "test": "node --test shipping-calculator.test.mjs"
   },
   "license": "ISC",
   "type": "module",

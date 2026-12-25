@@ -8,6 +8,8 @@ import { startNotifications } from './mail.mjs';
 import { applyDelhiveryScan, delhiveryScan, digest, driverShipment, issueDriverLink, revokeDriverLink, webhookAuthorized } from './tracking-automation.mjs';
 
 import tracking from './tracking-options.json' with { type: 'json' };
+import shippingRates from './shipping-rates.json' with { type: 'json' };
+import { calculateShippingRates, getPublicShippingConfig } from './shipping-calculator.mjs';
 
 const app = express();
 const production = process.env.NODE_ENV === 'production';
@@ -42,6 +44,16 @@ function field(data,name,max=200,required=false) {
   return raw.trim();
 }
 app.get('/api/health',async(req,res)=>{ await db.query('SELECT 1'); res.json({ok:true}); });
+app.get('/api/shipping/config', (req, res) => {
+  res.json(getPublicShippingConfig(shippingRates));
+});
+app.post('/api/shipping/calculate', rateLimit({ windowMs: 600000, limit: 120 }), (req, res) => {
+  const result = calculateShippingRates(req.body, shippingRates);
+  if (result.status === 'validation_error') {
+    return res.status(400).json({ error: result.errors[0], errors: result.errors, status: result.status, rates: [] });
+  }
+  res.json(result);
+});
 app.post('/api/requests',async(req,res)=>{
   const d=req.body, kind=field(d,'kind');
   if (!['contact','pickup','quote'].includes(kind)) bad('Choose a request type.');
