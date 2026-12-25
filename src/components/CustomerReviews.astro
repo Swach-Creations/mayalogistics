@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight, Star } from 'lucide-react';
+import { ArrowUpRight, Star, X } from 'lucide-react';
 
 const googleReviews = 'https://www.google.com/maps/search/?api=1&query=Maya+Logistics+Mangaluru&query_place_id=ChIJZRnB6f5bozsRm9JNgv0JpbY';
 
@@ -46,14 +46,36 @@ const reviews: ReviewItem[] = [
       <div class="review-track">
         {[false, true].map((isDuplicate) => (
           <div class:list={['review-group', { 'review-duplicate': isDuplicate }]} aria-hidden={isDuplicate ? 'true' : undefined}>
-            {reviews.map(({ name, quote, source, verifiedGoogle }) => (
-              <figure class="review-card" tabindex={isDuplicate ? undefined : 0}>
-                {verifiedGoogle ? (
-                  <p class="review-stars"><span aria-hidden="true">★★★★★</span><span class="sr-only">5 out of 5 stars</span></p>
-                ) : (
-                  <p class="review-badge"><span>Customer Testimonial</span></p>
-                )}
-                <blockquote><p>“{quote}”</p></blockquote>
+            {reviews.map(({ name, quote, source, verifiedGoogle }, index) => (
+              <figure
+                class="review-card"
+                tabindex={isDuplicate ? undefined : 0}
+                data-review-index={index}
+              >
+                <div class="review-card-top">
+                  {verifiedGoogle ? (
+                    <p class="review-stars"><span aria-hidden="true">★★★★★</span><span class="sr-only">5 out of 5 stars</span></p>
+                  ) : (
+                    <p class="review-badge"><span>Customer Testimonial</span></p>
+                  )}
+                </div>
+                <blockquote class="review-quote">
+                  <p data-review-text>“{quote}”</p>
+                </blockquote>
+                <button
+                  type="button"
+                  class="review-read-more"
+                  data-review-open
+                  data-review-quote={quote}
+                  data-review-name={name ?? ''}
+                  data-review-source={source}
+                  data-review-verified={verifiedGoogle ? 'true' : 'false'}
+                  tabindex={isDuplicate ? -1 : undefined}
+                  aria-label={name ? `Read full review from ${name}` : `Read full ${source.toLowerCase()}`}
+                  hidden
+                >
+                  Read More <span aria-hidden="true">→</span>
+                </button>
                 <figcaption>
                   {name && <strong>{name}</strong>}
                   <span>{source}</span>
@@ -65,7 +87,120 @@ const reviews: ReviewItem[] = [
       </div>
     </div>
   </div>
+
+  <dialog class="review-modal" data-review-modal aria-labelledby="review-modal-title">
+    <div class="review-modal-surface">
+      <div class="review-modal-head">
+        <div data-modal-meta>
+          <p class="review-stars" data-modal-stars hidden><span aria-hidden="true">★★★★★</span><span class="sr-only">5 out of 5 stars</span></p>
+          <p class="review-badge" data-modal-badge hidden><span>Customer Testimonial</span></p>
+        </div>
+        <button type="button" class="review-modal-close" data-review-close aria-label="Close review">
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+      <h3 id="review-modal-title" class="sr-only">Full customer review</h3>
+      <blockquote class="review-modal-quote">
+        <p data-modal-quote></p>
+      </blockquote>
+      <div class="review-modal-author">
+        <strong data-modal-name hidden></strong>
+        <span data-modal-source></span>
+      </div>
+    </div>
+  </dialog>
 </section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.customer-reviews').forEach((section) => {
+    const dialog = section.querySelector<HTMLDialogElement>('[data-review-modal]');
+    const closeBtn = section.querySelector<HTMLButtonElement>('[data-review-close]');
+    const modalStars = section.querySelector<HTMLElement>('[data-modal-stars]');
+    const modalBadge = section.querySelector<HTMLElement>('[data-modal-badge]');
+    const modalQuote = section.querySelector<HTMLElement>('[data-modal-quote]');
+    const modalName = section.querySelector<HTMLElement>('[data-modal-name]');
+    const modalSource = section.querySelector<HTMLElement>('[data-modal-source]');
+    const cards = Array.from(section.querySelectorAll<HTMLElement>('.review-card'));
+    let lastTrigger: HTMLButtonElement | null = null;
+
+    const updateOverflowButtons = () => {
+      for (const card of cards) {
+        const text = card.querySelector<HTMLElement>('[data-review-text]');
+        const btn = card.querySelector<HTMLButtonElement>('[data-review-open]');
+        if (!text || !btn) continue;
+        // Reveal Read More strictly when the clamped review overflows its box.
+        const overflows = text.scrollHeight > text.clientHeight + 1;
+        btn.hidden = !overflows;
+      }
+    };
+
+    const openReview = (button: HTMLButtonElement) => {
+      if (!dialog || !modalQuote || !modalSource || !modalName || !modalStars || !modalBadge) return;
+      const quote = button.dataset.reviewQuote ?? '';
+      const name = button.dataset.reviewName ?? '';
+      const source = button.dataset.reviewSource ?? '';
+      const isVerified = button.dataset.reviewVerified === 'true';
+
+      modalStars.hidden = !isVerified;
+      modalBadge.hidden = isVerified;
+      modalQuote.textContent = `“${quote}”`;
+      modalName.textContent = name;
+      modalName.hidden = !name;
+      modalSource.textContent = source;
+
+      lastTrigger = button;
+      section.classList.add('is-modal-open');
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+      closeBtn?.focus({ preventScroll: true });
+    };
+
+    const closeReview = () => {
+      if (!dialog) return;
+      if (typeof dialog.close === 'function' && dialog.open) {
+        dialog.close();
+      } else {
+        dialog.removeAttribute('open');
+        section.classList.remove('is-modal-open');
+        lastTrigger?.focus({ preventScroll: true });
+        lastTrigger = null;
+      }
+    };
+
+    section.querySelectorAll<HTMLButtonElement>('[data-review-open]').forEach((button) => {
+      button.addEventListener('click', () => openReview(button));
+    });
+
+    closeBtn?.addEventListener('click', closeReview);
+
+    dialog?.addEventListener('click', (event) => {
+      if (event.target === dialog) closeReview();
+    });
+
+    dialog?.addEventListener('close', () => {
+      section.classList.remove('is-modal-open');
+      lastTrigger?.focus({ preventScroll: true });
+      lastTrigger = null;
+    });
+
+    updateOverflowButtons();
+    if ('ResizeObserver' in window) {
+      const marquee = section.querySelector<HTMLElement>('.review-marquee');
+      if (marquee) {
+        const ro = new ResizeObserver(updateOverflowButtons);
+        ro.observe(marquee);
+      }
+    } else {
+      window.addEventListener('resize', updateOverflowButtons);
+    }
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(updateOverflowButtons).catch(() => {});
+    }
+  });
+</script>
 
 <style>
   .customer-reviews { background: var(--navy-900); color: white; scroll-margin-top: 90px; overflow: hidden; }
@@ -92,7 +227,8 @@ const reviews: ReviewItem[] = [
   }
   .review-marquee:hover .review-track,
   .review-marquee:focus-within .review-track,
-  .review-marquee:active .review-track {
+  .review-marquee:active .review-track,
+  .customer-reviews.is-modal-open .review-track {
     animation-play-state: paused;
   }
   .review-group {
@@ -103,19 +239,51 @@ const reviews: ReviewItem[] = [
   }
   .review-card {
     flex: 0 0 clamp(280px, 28vw, 340px);
+    height: 252px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     margin: 0;
-    padding: clamp(18px, 2.6vw, 24px);
+    padding: 18px 20px;
     background: var(--navy-800);
     border: 1px solid #345373;
     border-radius: 14px;
+    overflow: hidden;
     overflow-wrap: break-word;
   }
   .review-card:focus-visible { outline: 2px solid white; outline-offset: 2px; }
-  .review-card blockquote { margin: 0; }
-  .review-card blockquote p { color: #f1f6fb; font-size: 14.5px; line-height: 1.6; }
+  .review-card-top { flex: none; min-height: 22px; display: flex; align-items: center; }
+  .review-quote { margin: 0; min-height: 0; }
+  .review-quote p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #f1f6fb;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .review-read-more {
+    flex: none;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: #ff9ba5;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    cursor: pointer;
+    transition: color .2s ease;
+  }
+  .review-read-more[hidden] { display: none; }
+  .review-read-more:hover { color: #ffd4d9; text-decoration: underline; text-underline-offset: 3px; }
+  .review-read-more:focus-visible { outline: 2px solid white; outline-offset: 3px; border-radius: 4px; }
   .review-stars { color: #ffcd78; letter-spacing: .08em; font-size: 14px; line-height: 1; }
   .review-badge { margin: 0; }
   .review-badge span {
@@ -130,9 +298,75 @@ const reviews: ReviewItem[] = [
     letter-spacing: .04em;
     text-transform: uppercase;
   }
-  .review-card figcaption { display: flex; flex-direction: column; gap: 3px; margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #e4edf5; font-size: 13px; }
-  .review-card figcaption strong { color: white; font-size: 14px; }
-  .review-card figcaption span { color: #bfd1e2; font-size: 12.5px; }
+  .review-card figcaption {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e4edf5;
+    font-size: 13px;
+  }
+  .review-card figcaption strong { color: white; font-size: 13.5px; line-height: 1.25; }
+  .review-card figcaption span { color: #bfd1e2; font-size: 12px; line-height: 1.25; }
+
+  .review-modal {
+    width: min(92vw, 560px);
+    max-height: 85dvh;
+    padding: 0;
+    border: 1px solid #345373;
+    border-radius: 16px;
+    background: var(--navy-900);
+    color: white;
+    box-shadow: 0 24px 64px rgba(3, 12, 26, 0.55);
+    overflow: hidden;
+  }
+  .review-modal::backdrop {
+    background: rgba(4, 14, 29, 0.72);
+    backdrop-filter: blur(4px);
+  }
+  .review-modal-surface {
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding: clamp(20px, 4vw, 28px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .review-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .review-modal-close {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+    cursor: pointer;
+    flex: none;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .review-modal-close:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.45); }
+  .review-modal-close:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  .review-modal-quote { margin: 0; }
+  .review-modal-quote p { color: #f4f7fb; font-size: clamp(15px, 2.2vw, 17px); line-height: 1.65; overflow-wrap: break-word; }
+  .review-modal-author {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .review-modal-author strong { color: white; font-size: 15px; }
+  .review-modal-author span { color: #bfd1e2; font-size: 13px; }
 
   @keyframes reviews-scroll {
     from { transform: translateX(0); }
@@ -141,7 +375,7 @@ const reviews: ReviewItem[] = [
 
   @media (max-width: 880px) {
     .review-grid { grid-template-columns: minmax(0, 1fr); }
-    .review-card { flex-basis: min(82vw, 320px); }
+    .review-card { flex-basis: min(82vw, 320px); height: 248px; }
     .review-marquee {
       mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
       -webkit-mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
@@ -158,5 +392,6 @@ const reviews: ReviewItem[] = [
     .review-group { padding-right: 0; }
     .review-duplicate { display: none; }
     .review-card { scroll-snap-align: start; }
+    .review-read-more, .review-modal-close { transition: none; }
   }
 </style>
