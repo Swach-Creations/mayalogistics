@@ -232,6 +232,7 @@ h1, h2, h3, h4 { line-height: 1.12; letter-spacing: -0.045em; }
 .calc-breakdown div, .calc-summary-mini div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .calc-breakdown dt, .calc-summary-mini dt { color: var(--muted); }
 .calc-breakdown dd, .calc-summary-mini dd { margin: 0; color: var(--navy-900); font-weight: 700; text-align: right; }
+.calc-review-hint { margin: 0 0 12px; color: #6f2430; font-size: 12.5px; font-weight: 600; }
 .calc-use-btn { width: 100%; }
 
 .calc-unavailable > strong { display: block; color: var(--navy-950); font-family: 'Space Grotesk', sans-serif; font-size: 15.5px; line-height: 1.35; }

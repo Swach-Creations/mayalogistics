@@ -104,29 +104,115 @@ const testOnlyConfig = {
   ],
 };
 
-test('production shipping-rates.json stays unconfigured and never fabricates rates', () => {
-  assert.equal(productionRates.configured, false);
-  assert.equal(productionRates.services.length, 0);
-  assert.equal(productionRates.volumetricDivisor, null);
-  assert.equal(productionRates.gst.enabled, false);
+test('production shipping-rates.json is configured for live pricing with verified rules', () => {
+  assert.equal(productionRates.mode, 'live_api');
+  assert.equal(productionRates.configured, true);
+  assert.equal(productionRates.volumetricDivisor, 5000);
+  assert.equal(productionRates.gst.enabled, true);
+  assert.equal(productionRates.gst.ratePercent, 18);
+  assert.equal(productionRates.maxWeightKg, 70);
+  assert.equal(productionRates.supportedDestinationCount, 240);
 
   const publicCfg = getPublicShippingConfig(productionRates);
-  assert.equal(publicCfg.configured, false);
-  assert.equal(publicCfg.availableServices.length, 0);
+  assert.equal(publicCfg.configured, true);
+  assert.equal(publicCfg.hasVolumetricDivisor, true);
+  assert.equal(publicCfg.gst.enabled, true);
+  assert.equal(publicCfg.gst.ratePercent, 18);
+  assert.equal(publicCfg.medicinePolicy.allowInstantRate, true);
+});
 
-  const result = calculateShippingRates(
-    {
-      originCountry: 'IN',
-      destinationCountry: 'US',
-      shipmentType: 'Non-Documents',
-      isMedicine: false,
-      weightKg: '2',
-    },
-    productionRates,
-  );
-  assert.equal(result.status, 'rates_unavailable');
-  assert.equal(result.rates.length, 0);
-  assert.match(result.message, /Rates are currently unavailable/i);
+test('calculateLiveShippingRates normalizes rates, sanitizes brand text, caches, and handles errors', async () => {
+  const { calculateLiveShippingRates, clearRateProviderCaches } = await import('./shipping-rate-provider.mjs');
+  clearRateProviderCaches();
+
+  const origFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    calls += 1;
+    if (String(url).endsWith('/V1/TopCountyLocation')) {
+      return new Response(JSON.stringify({ LcnId: 25062 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify([
+      {
+        IsError: 'false',
+        ErrorMessage: '',
+        ServicesName: 'Express Priority',
+        TAT: '3 - 5 Business Days',
+        SubTotal: '5640.23',
+        TotalTax: '1015.24',
+        GrandTotal: '6655.00',
+        PerKgRate: 6655,
+        CurrencyCd: 'INR',
+        ServiceId: '119',
+        RateEntryType: 'Internal GV Zone 2',
+      },
+      {
+        IsError: 'false',
+        ErrorMessage: '',
+        ServicesName: 'Express Saver',
+        TAT: '3 -  7 Business Days',
+        SubTotal: '2715.34',
+        TotalTax: '488.76',
+        GrandTotal: '3204.00',
+        PerKgRate: 0,
+        CurrencyCd: 'INR',
+        ServiceId: '120',
+      },
+    ]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    const res = await calculateLiveShippingRates(
+      { originCountry: 'IN', destinationCountry: 'BI', shipmentType: 'Non-Documents', isMedicine: false, weightKg: '1' },
+      productionRates,
+      { baseUrl: 'https://example-rates.invalid', branchId: '503', cacheTtlMs: 60_000 },
+    );
+    assert.equal(res.status, 'ok');
+    assert.equal(res.rates.length, 2);
+    // Sorted ascending by shippingCharges -> Express Saver first
+    assert.equal(res.rates[0].serviceName, 'Express Saver');
+    assert.equal(res.rates[0].expectedTat, '3 - 7 Business Days');
+    assert.equal(res.rates[0].shippingCharges, 2715.34);
+    assert.equal(res.rates[0].gstAmount, 488.76);
+    assert.equal(res.rates[0].totalCharges, 3204);
+    assert.equal(res.rates[0].pricePerKg, 3204);
+    assert.equal(res.rates[1].serviceName, 'Express Priority');
+    assert.equal(res.rates[1].totalCharges, 6655);
+    assert.ok(!JSON.stringify(res).includes('Internal GV'));
+
+    // Second identical call should hit cache
+    const callsBefore = calls;
+    const cached = await calculateLiveShippingRates(
+      { originCountry: 'IN', destinationCountry: 'BI', shipmentType: 'Non-Documents', isMedicine: false, weightKg: '1' },
+      productionRates,
+      { baseUrl: 'https://example-rates.invalid', branchId: '503', cacheTtlMs: 60_000 },
+    );
+    assert.equal(cached.status, 'ok');
+    assert.equal(calls, callsBefore);
+
+    // Unmapped destination returns graceful rates_unavailable without calling fetch
+    const unmapped = await calculateLiveShippingRates(
+      { originCountry: 'IN', destinationCountry: 'AX', shipmentType: 'Non-Documents', isMedicine: false, weightKg: '1' },
+      productionRates,
+      { baseUrl: 'https://example-rates.invalid' },
+    );
+    assert.equal(unmapped.status, 'rates_unavailable');
+    assert.equal(unmapped.reason, 'route_not_covered');
+
+    // Upstream failure returns graceful rates_unavailable
+    clearRateProviderCaches();
+    globalThis.fetch = async () => new Response('boom', { status: 503 });
+    const down = await calculateLiveShippingRates(
+      { originCountry: 'IN', destinationCountry: 'BI', shipmentType: 'Non-Documents', isMedicine: false, weightKg: '1' },
+      productionRates,
+      { baseUrl: 'https://example-rates.invalid' },
+    );
+    assert.equal(down.status, 'rates_unavailable');
+    assert.equal(down.reason, 'rate_service_unavailable');
+  } finally {
+    globalThis.fetch = origFetch;
+    clearRateProviderCaches();
+  }
 });
 
 test('parseScaledDecimal handles exact decimal strings without float drift', () => {
