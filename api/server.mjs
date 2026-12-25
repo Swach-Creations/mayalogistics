@@ -10,6 +10,7 @@ import { applyDelhiveryScan, delhiveryScan, digest, driverShipment, issueDriverL
 import tracking from './tracking-options.json' with { type: 'json' };
 import shippingRates from './shipping-rates.json' with { type: 'json' };
 import { calculateShippingRates, getPublicShippingConfig } from './shipping-calculator.mjs';
+import { calculateLiveShippingRates } from './shipping-rate-provider.mjs';
 
 const app = express();
 const production = process.env.NODE_ENV === 'production';
@@ -47,8 +48,10 @@ app.get('/api/health',async(req,res)=>{ await db.query('SELECT 1'); res.json({ok
 app.get('/api/shipping/config', (req, res) => {
   res.json(getPublicShippingConfig(shippingRates));
 });
-app.post('/api/shipping/calculate', rateLimit({ windowMs: 600000, limit: 120 }), (req, res) => {
-  const result = calculateShippingRates(req.body, shippingRates);
+app.post('/api/shipping/calculate', rateLimit({ windowMs: 600000, limit: 120 }), async (req, res) => {
+  const result = shippingRates.mode === 'live_api' && shippingRates.configured
+    ? await calculateLiveShippingRates(req.body, shippingRates)
+    : calculateShippingRates(req.body, shippingRates);
   if (result.status === 'validation_error') {
     return res.status(400).json({ error: result.errors[0], errors: result.errors, status: result.status, rates: [] });
   }

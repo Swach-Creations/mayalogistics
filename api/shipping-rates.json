@@ -1,12 +1,13 @@
 {
-  "schemaVersion": 1,
-  "configured": false,
+  "schemaVersion": 2,
+  "mode": "live_api",
+  "configured": true,
   "currency": "INR",
   "originCountries": [
     { "code": "IN", "name": "India", "enabled": true }
   ],
   "maxWeightKg": 70,
-  "volumetricDivisor": null,
+  "volumetricDivisor": 5000,
   "rounding": {
     "belowThresholdKg": 20,
     "belowStepKg": 0.5,
@@ -14,7 +15,7 @@
     "aboveStepKg": 1
   },
   "gst": {
-    "enabled": false,
+    "enabled": true,
     "ratePercent": 18,
     "label": "GST"
   },
@@ -26,11 +27,16 @@
   "pincodeCountries": ["AU", "NZ"],
   "medicinePolicy": {
     "requiresReview": true,
-    "allowInstantRate": false,
+    "allowInstantRate": true,
     "maxWeightKg": 1,
     "maxSupplyMonths": 3,
     "notice": "Medicine shipments require staff review and supporting documentation (such as a valid prescription and purchase invoice) before acceptance. Availability depends on destination-country regulations."
   },
+  "provider": {
+    "timeoutMs": 12000,
+    "cacheTtlMs": 300000
+  },
+  "supportedDestinationCount": 240,
   "additionalCharges": [],
   "zones": {},
   "services": []

@@ -713,6 +713,10 @@ export default function ShippingCalculator() {
                   </div>
                 </div>
                 <dl className="calc-breakdown">
+                  <div><dt>Actual weight</dt><dd>{rate.actualWeightKg} kg</dd></div>
+                  {rate.volumetricWeightKg !== null && (
+                    <div><dt>Volumetric weight</dt><dd>{rate.volumetricWeightKg} kg</dd></div>
+                  )}
                   <div><dt>Chargeable weight</dt><dd>{rate.chargeableWeightKg} kg</dd></div>
                   <div><dt>Shipping charges</dt><dd>{formatCurrency(rate.shippingCharges, rate.currency)}</dd></div>
                   {rate.additionalCharges > 0 && (
@@ -723,6 +727,9 @@ export default function ShippingCalculator() {
                   )}
                   <div><dt>Price per kg</dt><dd>{formatCurrency(rate.pricePerKg, rate.currency)}</dd></div>
                 </dl>
+                {rate.requiresReview && (
+                  <p className="calc-review-hint">Staff review and supporting prescription documents are required before acceptance.</p>
+                )}
                 <button
                   type="button"
                   className="button button-red button-small calc-use-btn"
