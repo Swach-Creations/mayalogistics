@@ -3,10 +3,35 @@ import { ArrowUpRight, Star } from 'lucide-react';
 
 const googleReviews = 'https://www.google.com/maps/search/?api=1&query=Maya+Logistics+Mangaluru&query_place_id=ChIJZRnB6f5bozsRm9JNgv0JpbY';
 
+type ReviewItem = {
+  quote: string;
+  source: string;
+  name?: string;
+  verifiedGoogle?: boolean;
+};
+
 // Rating checked against Maya’s Google Business Profile and reviews displayed on its Grexa listing.
-const reviews = [
-  { name: 'Saurav Samar', quote: 'Everything reached safely, and the entire process was handled professionally.' },
-  { name: 'Nishanth Kotian', quote: 'Best international courier service in mangalore' },
+const reviews: ReviewItem[] = [
+  {
+    name: 'Saurav Samar',
+    quote: 'Everything reached safely, and the entire process was handled professionally.',
+    source: 'Google review',
+    verifiedGoogle: true,
+  },
+  {
+    name: 'Nishanth Kotian',
+    quote: 'Best international courier service in mangalore',
+    source: 'Google review',
+    verifiedGoogle: true,
+  },
+  {
+    quote: 'Had a really good experience with Maya Logistics. The staff are very experienced, kind, and helpful. Everyone treated us with great care and made the experience smooth and comfortable. Really appreciate your support. Thank you!',
+    source: 'Customer Testimonial',
+  },
+  {
+    quote: 'Excellent logistics and courier service! My shipment was handled professionally and delivered on time. The staff was responsive, helpful, and kept me informed throughout the process. Packaging and handling were done with great care, and the entire experience was smooth and hassle-free. I highly recommend Maya Logistics for reliable domestic and international shipping services. Keep up the great work!',
+    source: 'Customer Testimonial',
+  },
 ];
 ---
 <section class="section section-tight customer-reviews" id="google-reviews" aria-labelledby="reviews-title">
@@ -17,35 +42,121 @@ const reviews = [
       <p class="review-rating"><Star size={20} aria-hidden="true" /> <strong>4.7 out of 5</strong> on Google</p>
       <a class="button button-light" href={googleReviews} target="_blank" rel="noopener noreferrer">See reviews on Google <ArrowUpRight size={16} aria-hidden="true" /></a>
     </div>
-    <div class="review-cards">
-      {reviews.map(({name, quote}) => (
-        <figure class="review-card">
-          <p class="review-stars"><span aria-hidden="true">★★★★★</span><span class="sr-only">5 out of 5 stars</span></p>
-          <blockquote><p>“{quote}”</p></blockquote>
-          <figcaption><strong>{name}</strong><span>Google review</span></figcaption>
-        </figure>
-      ))}
+    <div class="review-marquee" role="region" aria-label="Customer reviews and testimonials">
+      <div class="review-track">
+        {[false, true].map((isDuplicate) => (
+          <div class:list={['review-group', { 'review-duplicate': isDuplicate }]} aria-hidden={isDuplicate ? 'true' : undefined}>
+            {reviews.map(({ name, quote, source, verifiedGoogle }) => (
+              <figure class="review-card" tabindex={isDuplicate ? undefined : 0}>
+                {verifiedGoogle ? (
+                  <p class="review-stars"><span aria-hidden="true">★★★★★</span><span class="sr-only">5 out of 5 stars</span></p>
+                ) : (
+                  <p class="review-badge"><span>Customer Testimonial</span></p>
+                )}
+                <blockquote><p>“{quote}”</p></blockquote>
+                <figcaption>
+                  {name && <strong>{name}</strong>}
+                  <span>{source}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  .customer-reviews { background: var(--navy-900); color: white; scroll-margin-top: 90px; }
+  .customer-reviews { background: var(--navy-900); color: white; scroll-margin-top: 90px; overflow: hidden; }
   .customer-reviews .kicker, .customer-reviews h2 em { color: #ff9ba5; }
   .customer-reviews h2 { color: white; }
-  .review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(24px, 5vw, 60px); align-items: center; }
+  .review-grid { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.38fr); gap: clamp(24px, 5vw, 56px); align-items: center; }
   .review-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 22px; color: #e4edf5; }
   .review-rating svg { fill: #ffcd78; color: #ffcd78; }
   .review-intro a:focus-visible { outline: 2px solid white; outline-offset: 4px; }
-  .review-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .review-card { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: clamp(16px, 3vw, 23px); background: var(--navy-800); border: 1px solid #345373; border-radius: 14px; }
-  .review-stars { color: #ffcd78; letter-spacing: .08em; }
-  .review-card figcaption { display: flex; flex-direction: column; gap: 3px; margin-top: auto; padding-top: 10px; color: #e4edf5; font-size: 13px; }
-  .review-card figcaption span { color: #bfd1e2; }
+
+  .review-marquee {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    padding-block: 6px;
+    mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+  }
+  .review-track {
+    display: flex;
+    width: max-content;
+    animation: reviews-scroll 34s linear infinite;
+    will-change: transform;
+  }
+  .review-marquee:hover .review-track,
+  .review-marquee:focus-within .review-track,
+  .review-marquee:active .review-track {
+    animation-play-state: paused;
+  }
+  .review-group {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    padding-right: 16px;
+  }
+  .review-card {
+    flex: 0 0 clamp(280px, 28vw, 340px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: clamp(18px, 2.6vw, 24px);
+    background: var(--navy-800);
+    border: 1px solid #345373;
+    border-radius: 14px;
+    overflow-wrap: break-word;
+  }
+  .review-card:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  .review-card blockquote { margin: 0; }
+  .review-card blockquote p { color: #f1f6fb; font-size: 14.5px; line-height: 1.6; }
+  .review-stars { color: #ffcd78; letter-spacing: .08em; font-size: 14px; line-height: 1; }
+  .review-badge { margin: 0; }
+  .review-badge span {
+    display: inline-block;
+    padding: 3px 9px;
+    border: 1px solid rgba(255, 155, 165, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 155, 165, 0.1);
+    color: #ffb8bf;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .review-card figcaption { display: flex; flex-direction: column; gap: 3px; margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #e4edf5; font-size: 13px; }
+  .review-card figcaption strong { color: white; font-size: 14px; }
+  .review-card figcaption span { color: #bfd1e2; font-size: 12.5px; }
+
+  @keyframes reviews-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
   @media (max-width: 880px) {
     .review-grid { grid-template-columns: minmax(0, 1fr); }
+    .review-card { flex-basis: min(82vw, 320px); }
+    .review-marquee {
+      mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+    }
   }
-  @media (max-width: 480px) {
-    .review-cards { grid-template-columns: minmax(0, 1fr); }
+  @media (prefers-reduced-motion: reduce) {
+    .review-marquee {
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      mask-image: none;
+      -webkit-mask-image: none;
+    }
+    .review-track { animation: none; width: auto; }
+    .review-group { padding-right: 0; }
+    .review-duplicate { display: none; }
+    .review-card { scroll-snap-align: start; }
   }
 </style>

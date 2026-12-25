@@ -9,7 +9,7 @@ import InternationalShipping from '../components/InternationalShipping.astro';
 import Layout from '../layouts/Layout.astro';
 
 const stats = [
-  { value: '220+', label: 'Countries served' },
+  { value: '220+', label: 'Countries served', countTarget: 220, countSuffix: '+' },
   { value: '20+ years', label: 'Logistics experience' },
   { value: '20+ partners', label: 'Global courier network' },
   { value: 'Free pickup', label: 'Door-to-door in our service area' },
@@ -44,10 +44,17 @@ const stats = [
     </section>
     <section class="stats-band home-stats" aria-label="Maya Logistics at a glance">
       <dl class="container stats-grid">
-        {stats.map(({value, label}) => (
+        {stats.map(({value, label, countTarget, countSuffix}) => (
           <div class="stat">
             <dt class="stat-label">{label}</dt>
-            <dd class="stat-value">{value}</dd>
+            <dd class="stat-value">
+              {countTarget !== undefined ? (
+                <>
+                  <span data-stat-count={countTarget} data-stat-suffix={countSuffix ?? ''} aria-hidden="true">{value}</span>
+                  <span class="sr-only">{value}</span>
+                </>
+              ) : value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -94,6 +101,7 @@ const stats = [
   .home-stats .stats-grid { gap: 12px; }
   .home-stats .stat { display: flex; flex-direction: column-reverse; justify-content: center; min-width: 0; min-height: 112px; padding: 14px 16px; border: 1px solid #38506a; border-radius: 12px; background: var(--navy-900); text-align: center; }
   .home-stats .stat-value { margin: 0; }
+  .home-stats [data-stat-count] { display: inline-block; min-width: 4ch; font-variant-numeric: tabular-nums; }
   .home-stats .stat-label { color: #c6d4e0; }
   @media (max-width: 720px) {
     .home-stats .stats-grid { gap: 8px; }
@@ -101,3 +109,81 @@ const stats = [
     .home-stats .stat-label { font-size: 12px; }
   }
 </style>
+
+<script>
+  const statEls = document.querySelectorAll<HTMLElement>('[data-stat-count]');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  statEls.forEach(el => {
+    const target = Number(el.dataset.statCount);
+    const suffix = el.dataset.statSuffix ?? '';
+    const finalText = `${target}${suffix}`;
+    let hasAnimated = false;
+    let rafId = 0;
+
+    const finish = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      el.textContent = finalText;
+      hasAnimated = true;
+    };
+
+    const startAnimation = () => {
+      if (hasAnimated) return;
+      hasAnimated = true;
+      if (motion.matches || !Number.isFinite(target) || target <= 0) {
+        el.textContent = finalText;
+        return;
+      }
+      const duration = 1700;
+      const start = performance.now();
+      const step = (now: number) => {
+        if (motion.matches) {
+          finish();
+          return;
+        }
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        if (progress >= 1) {
+          el.textContent = finalText;
+          rafId = 0;
+          return;
+        }
+        el.textContent = String(Math.round(eased * target));
+        rafId = requestAnimationFrame(step);
+      };
+      rafId = requestAnimationFrame(step);
+    };
+
+    if (motion.matches || !('IntersectionObserver' in window)) {
+      finish();
+      return;
+    }
+
+    el.textContent = '0';
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          observer.disconnect();
+          startAnimation();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(el);
+    motion.addEventListener('change', () => {
+      if (motion.matches) {
+        observer.disconnect();
+        finish();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    });
+  });
+</script>

@@ -1,8 +1,33 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import RequestForm from '../components/RequestForm';
+import ShippingCalculator from '../components/ShippingCalculator';
 ---
 
-<Layout title="Request a Quote | Maya Logistics" description="Request a domestic or international courier quote from Maya Logistics in Mangalore. Final charges are confirmed after packing and weighing.">
-  <main><section class="page-hero"><div class="container"><div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Request a quote</span></div><span class="eyebrow" style="margin-top:28px;">Request a quote</span><h1>Tell us where it is <em class="highlight">going.</em></h1><p>Share what you know about the parcel and we will review the route, packing needs, and available options. The final charge is confirmed after packing and weighing.</p></div></section><section class="section"><div class="container form-shell"><aside class="form-aside"><span class="kicker">A considered quote</span><h2>Useful details in, <em class="highlight">clear next steps out.</em></h2><p>Quotes are personalised around the route and the parcel. You can ask about domestic, international import, international export, air freight, sea freight, or commercial shipping.</p><p class="form-help">Need help first? Message Maya on WhatsApp at +91 91873 07510.</p><a class="whatsapp-link" href="https://wa.me/919187307510" target="_blank" rel="noreferrer">Open WhatsApp <span>↗</span></a></aside><RequestForm client:only="react" kind="quote"><p slot="fallback" role="status">Loading form…</p></RequestForm></div></section></main>
+<Layout title="Request a Quote | Maya Logistics" description="Check international shipping details with the Maya Logistics calculator and request a personalised domestic or international courier quote from Mangalore.">
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Request a quote</span></div>
+        <span class="eyebrow" style="margin-top:28px;">Request a quote</span>
+        <h1>Tell us where it is <em class="highlight">going.</em></h1>
+        <p>Share what you know about the parcel and we will review the route, packing needs, and available options. The final charge is confirmed after packing and weighing.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container form-shell quote-shell">
+        <div class="quote-left">
+          <aside class="form-aside">
+            <span class="kicker">A considered quote</span>
+            <h2>Useful details in, <em class="highlight">clear next steps out.</em></h2>
+            <p>Quotes are personalised around the route and the parcel. You can ask about domestic, international import, international export, air freight, sea freight, or commercial shipping.</p>
+            <p class="form-help">Need help first? Message Maya on WhatsApp at +91 91873 07510.</p>
+            <a class="whatsapp-link" href="https://wa.me/919187307510" target="_blank" rel="noreferrer">Open WhatsApp <span>↗</span></a>
+          </aside>
+          <ShippingCalculator client:load />
+        </div>
+        <RequestForm client:only="react" kind="quote"><p slot="fallback" role="status">Loading form…</p></RequestForm>
+      </div>
+    </section>
+  </main>
 </Layout>
