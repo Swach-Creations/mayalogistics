@@ -1,16 +1,10 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import TrackingForm from '../components/TrackingForm';
-import options from '../../api/tracking-options.json';
-
-const directTracking = [
-  { id: 'india-post', name: 'India Post', detail: 'Select “Track your shipment status and delivery” on India Post.' },
-  { id: 'dtdc', name: 'DTDC', detail: 'Enter your DTDC tracking (AWB) number.' },
-  { id: 'ekart', name: 'Ekart', detail: 'Enter your Ekart tracking ID.' },
-] as const;
+import { couriers, getCourierTrackingUrl } from '../lib/couriers';
 ---
 
-<Layout title="Track Shipment | Maya Logistics" description="Track a Maya Logistics shipment or open the official India Post, DTDC or Ekart tracking page.">
+<Layout title="Track Shipment | Maya Logistics" description="Track a Maya Logistics shipment or open the official tracking page for DHL, FedEx, UPS, DPD, Aramex, Blue Dart, Delhivery, India Post, DTDC, or Ekart.">
   <main>
     <section class="page-hero">
       <div class="container">
@@ -21,18 +15,26 @@ const directTracking = [
       </div>
     </section>
     <section class="section">
-      <div class="container" style="max-width:860px;">
-        <TrackingForm client:only="react"><p slot="fallback" role="status">Loading form…</p></TrackingForm>
+      <div class="container">
+        <div class="track-form-wrap">
+          <TrackingForm client:only="react"><p slot="fallback" role="status">Loading form…</p></TrackingForm>
+        </div>
 
         <section id="courier-tracking" class="courier-tracking" aria-labelledby="courier-tracking-heading">
           <h2 id="courier-tracking-heading">Track directly with your courier</h2>
-          <ul class="courier-tracking-list">
-            {directTracking.map(({ id, name, detail }) => (
+          <p class="courier-tracking-lead">Open your courier’s official tracking page in a new tab using the tracking number Maya shared with you.</p>
+          <ul class="courier-tracking-list" role="list">
+            {couriers.map(({ id, name, logo, width, height, detail }) => (
               <li>
-                <a class="courier-tracking-card" href={options.couriers[name]} target="_blank" rel="noreferrer"
+                <a class="courier-tracking-card" href={getCourierTrackingUrl(name)} target="_blank" rel="noopener noreferrer"
                   aria-label={`Track with ${name} (opens in a new tab)`} aria-describedby={`courier-help-${id}`}>
-                  <strong>{name}</strong>
-                  <span aria-hidden="true">↗</span>
+                  <span class="courier-card-head">
+                    <span class="courier-card-logo">
+                      <img src={logo} width={width} height={height} alt="" loading="lazy" decoding="async" />
+                    </span>
+                    <strong>{name}</strong>
+                    <span class="courier-card-arrow" aria-hidden="true">↗</span>
+                  </span>
                   <small id={`courier-help-${id}`}>{detail}</small>
                 </a>
               </li>

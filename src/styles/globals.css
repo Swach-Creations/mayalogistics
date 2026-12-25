@@ -50,7 +50,7 @@ h1, h2, h3, h4 { line-height: 1.12; letter-spacing: -0.045em; }
 .company-links { position: absolute; top: 100%; left: 0; width: max-content; min-width: 190px; padding: 6px; margin: 0; list-style: none; background: var(--white); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 25px rgba(6,19,38,.12); }
 .company-links a { display: block; padding: 10px 12px; border-radius: 6px; }
 .company-links a:hover, .company-links a:focus-visible { background: var(--blue-50); }
-:where(#mission, #gallery, #careers, #courier-partners) { scroll-margin-top: 90px; }
+:where(#mission, #gallery, #careers, #courier-partners, #domestic, #international, #express-courier, #ocean-freight, #freight) { scroll-margin-top: 90px; }
 .site-navigation { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 26px); flex: 1; }
 .site-navigation a, .nav-track { color: #4a5b6f; font-size: 13px; font-weight: 700; transition: color .2s ease; }
 .site-navigation a:hover, .site-navigation a[aria-current="page"], .nav-track:hover { color: var(--red-700); }
@@ -203,15 +203,24 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
 .notice { display: flex; gap: 15px; padding: 20px; border-left: 4px solid var(--red-600); border-radius: 8px; background: var(--red-100); color: #6f2430; }
 .notice strong { font-family: 'Space Grotesk', sans-serif; }
 
-.courier-tracking { margin-top: 40px; scroll-margin-top: 96px; }
+.track-form-wrap { max-width: 860px; margin-inline: auto; }
+.track-form-wrap .button { flex: none; white-space: nowrap; }
+.courier-tracking { margin-top: 48px; scroll-margin-top: 96px; }
 .courier-tracking h2 { font-size: clamp(22px, 3.5vw, 29px); }
-.courier-tracking-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
-.courier-tracking-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-content: start; height: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--navy-900); background: var(--soft); }
-.courier-tracking-card strong { font-family: 'Space Grotesk', sans-serif; }
-.courier-tracking-card span[aria-hidden] { color: var(--red-700); }
-.courier-tracking-card small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
-.courier-tracking-card:hover { border-color: var(--navy-700); background: var(--blue-50); }
+.courier-tracking-lead { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.courier-tracking-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.courier-tracking-card { display: flex; flex-direction: column; gap: 10px; height: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--navy-900); background: var(--soft); transition: border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+.courier-card-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.courier-card-logo { flex: 0 0 44px; width: 44px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 4px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); overflow: hidden; }
+.courier-card-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.courier-tracking-card strong { min-width: 0; font-family: 'Space Grotesk', sans-serif; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+.courier-card-arrow { flex: none; margin-left: auto; color: var(--red-700); font-size: 15px; line-height: 1; }
+.courier-tracking-card small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.courier-tracking-card:hover { border-color: var(--navy-700); background: var(--blue-50); box-shadow: 0 4px 12px rgba(7,27,53,.08); }
 .hero-carrier-link:focus-visible, .courier-tracking-card:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 3px; }
+@media (max-width: 1080px) {
+  .courier-tracking-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .track-result { display: grid; gap: 22px; margin: 28px auto 0; overflow-wrap: anywhere; }
 .track-status { padding: clamp(20px, 4vw, 32px); border: 1px solid var(--line); border-radius: 16px; background: var(--soft); }
@@ -267,8 +276,8 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
 .brand-footer { margin-bottom: 18px; }
 .footer-intro, .footer-note { max-width: 290px; color: var(--muted); font-size: 13px; }
 .footer-label { margin-bottom: 13px; color: var(--navy-900); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.footer-grid > div:not(:first-child) a { display: block; margin-top: 9px; color: #607286; font-size: 13px; }
-.footer-grid > div:not(:first-child) a:hover { color: var(--red-700); }
+.footer-grid > div:not(:first-child) a { display: block; margin-top: 9px; color: var(--navy-950); font-size: 13px; transition: color .2s ease; }
+.footer-grid > div:not(:first-child) a:hover { color: var(--red-700); text-decoration: underline; text-underline-offset: 3px; }
 .whatsapp-link { display: inline-flex; gap: 8px; margin-top: 20px; color: var(--red-700); font-size: 13px; font-weight: 700; }
 .footer-bottom { display: flex; justify-content: space-between; gap: 18px; margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--line); color: #83909d; font-size: 11px; }
 
@@ -409,6 +418,6 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .service-card, .button { transition: none; }
+  .service-card, .button, .courier-tracking-card, .footer-grid > div:not(:first-child) a { transition: none; }
   .service-card:hover, .button:hover { transform: none; }
 }
