@@ -27,6 +27,7 @@ import ShippingCalculator from '../components/ShippingCalculator';
           <ShippingCalculator client:load />
         </div>
         <RequestForm client:only="react" kind="quote"><p slot="fallback" role="status">Loading form…</p></RequestForm>
+        <div id="shipping-calculator-results" class="quote-results-slot"></div>
       </div>
     </section>
   </main>

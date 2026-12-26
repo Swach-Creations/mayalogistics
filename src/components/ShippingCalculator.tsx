@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { destinationCountries, originCountries as defaultOriginCountries, countryByCode } from '../lib/countries';
 
 export type QuotePrefillDetail = {
@@ -118,9 +119,12 @@ export default function ShippingCalculator() {
   const [busy, setBusy] = useState(false);
   const [response, setResponse] = useState<CalcResponse | null>(null);
   const [transferred, setTransferred] = useState('');
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
 
   const comboRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const lastScrolledResponseRef = useRef<CalcResponse | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -154,6 +158,26 @@ export default function ShippingCalculator() {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    setPortalContainer(document.getElementById('shipping-calculator-results'));
+    const mq = window.matchMedia('(min-width: 981px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!response || !isDesktop || !portalContainer) return;
+    if (lastScrolledResponseRef.current === response) return;
+    lastScrolledResponseRef.current = response;
+    const frame = requestAnimationFrame(() => {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      portalContainer.scrollIntoView({ behavior, block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [response, isDesktop, portalContainer]);
 
   useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
@@ -704,89 +728,103 @@ export default function ShippingCalculator() {
         </button>
       </form>
 
-      {response && response.status === 'ok' && response.rates.length > 0 && (
-        <div className="calc-results" aria-live="polite">
-          <h3>Available shipping estimates</h3>
-          <div className="calc-rate-list">
-            {response.rates.map((rate) => (
-              <article key={rate.serviceId} className="calc-rate-card">
-                <div className="calc-rate-head">
-                  <div>
-                    <span className="calc-service-badge">{rate.serviceName}</span>
-                    <p className="calc-tat">Expected TAT: {rate.expectedTat}</p>
-                  </div>
-                  <div className="calc-total">
-                    <span>Estimated total</span>
-                    <strong>{rate.formattedTotal}</strong>
-                  </div>
+      {(() => {
+        const hasOk = Boolean(response && response.status === 'ok' && response.rates.length > 0);
+        const hasUnavailable = Boolean(response && response.status === 'rates_unavailable');
+        if (!hasOk && !hasUnavailable && !transferred) return null;
+
+        const resultsContent = (
+          <>
+            {hasOk && response && (
+              <div className="calc-results" aria-live="polite">
+                <h3>Available shipping estimates</h3>
+                <div className="calc-rate-list">
+                  {response.rates.map((rate) => (
+                    <article key={rate.serviceId} className="calc-rate-card">
+                      <div className="calc-rate-head">
+                        <div>
+                          <span className="calc-service-badge">{rate.serviceName}</span>
+                          <p className="calc-tat">Expected TAT: {rate.expectedTat}</p>
+                        </div>
+                        <div className="calc-total">
+                          <span>Estimated total</span>
+                          <strong>{rate.formattedTotal}</strong>
+                        </div>
+                      </div>
+                      <dl className="calc-breakdown">
+                        <div><dt>Actual weight</dt><dd>{rate.actualWeightKg} kg</dd></div>
+                        {rate.volumetricWeightKg !== null && (
+                          <div><dt>Volumetric weight</dt><dd>{rate.volumetricWeightKg} kg</dd></div>
+                        )}
+                        <div><dt>Chargeable weight</dt><dd>{rate.chargeableWeightKg} kg</dd></div>
+                        <div><dt>Shipping charges</dt><dd>{formatCurrency(rate.shippingCharges, rate.currency)}</dd></div>
+                        {rate.additionalCharges > 0 && (
+                          <div><dt>Additional charges</dt><dd>{formatCurrency(rate.additionalCharges, rate.currency)}</dd></div>
+                        )}
+                        {rate.gstEnabled && (
+                          <div><dt>{rate.gstLabel} ({rate.gstRatePercent}%)</dt><dd>{formatCurrency(rate.gstAmount, rate.currency)}</dd></div>
+                        )}
+                        <div><dt>Price per kg</dt><dd>{formatCurrency(rate.pricePerKg, rate.currency)}</dd></div>
+                      </dl>
+                      {rate.requiresReview && (
+                        <p className="calc-review-hint">Staff review and supporting prescription documents are required before acceptance.</p>
+                      )}
+                      <button
+                        type="button"
+                        className="button button-red button-small calc-use-btn"
+                        onClick={() => transferToQuoteForm(rate)}
+                      >
+                        Use this estimate / Request this service <span aria-hidden="true">→</span>
+                      </button>
+                    </article>
+                  ))}
                 </div>
-                <dl className="calc-breakdown">
-                  <div><dt>Actual weight</dt><dd>{rate.actualWeightKg} kg</dd></div>
-                  {rate.volumetricWeightKg !== null && (
-                    <div><dt>Volumetric weight</dt><dd>{rate.volumetricWeightKg} kg</dd></div>
-                  )}
-                  <div><dt>Chargeable weight</dt><dd>{rate.chargeableWeightKg} kg</dd></div>
-                  <div><dt>Shipping charges</dt><dd>{formatCurrency(rate.shippingCharges, rate.currency)}</dd></div>
-                  {rate.additionalCharges > 0 && (
-                    <div><dt>Additional charges</dt><dd>{formatCurrency(rate.additionalCharges, rate.currency)}</dd></div>
-                  )}
-                  {rate.gstEnabled && (
-                    <div><dt>{rate.gstLabel} ({rate.gstRatePercent}%)</dt><dd>{formatCurrency(rate.gstAmount, rate.currency)}</dd></div>
-                  )}
-                  <div><dt>Price per kg</dt><dd>{formatCurrency(rate.pricePerKg, rate.currency)}</dd></div>
-                </dl>
-                {rate.requiresReview && (
-                  <p className="calc-review-hint">Staff review and supporting prescription documents are required before acceptance.</p>
-                )}
-                <button
-                  type="button"
-                  className="button button-red button-small calc-use-btn"
-                  onClick={() => transferToQuoteForm(rate)}
-                >
-                  Use this estimate / Request this service <span aria-hidden="true">→</span>
-                </button>
-              </article>
-            ))}
-          </div>
-          <p className="calc-disclaimer">
-            Displayed charges are estimates based on the information provided. Final shipping charges are confirmed after physical inspection, packing and weighing. Customs duties and other destination-country charges may apply separately.
-          </p>
-        </div>
-      )}
-
-      {response && response.status === 'rates_unavailable' && (
-        <div className="calc-unavailable" role="status" aria-live="polite">
-          <strong>{response.message || 'Rates are currently unavailable for this route. Request a personalised quote.'}</strong>
-          <dl className="calc-summary-mini">
-            <div><dt>Route</dt><dd>{config.originCountries.find((c) => c.code === originCountry)?.name || 'India'} → {selectedDestination?.name || destinationQuery}</dd></div>
-            <div><dt>Weight entered</dt><dd>{weightKg.trim()} kg</dd></div>
-            <div><dt>Shipment type</dt><dd>{shipmentType}</dd></div>
-            {isMedicine && <div><dt>Medicine</dt><dd>Yes (staff review required)</dd></div>}
-            {lengthCm.trim() && widthCm.trim() && heightCm.trim() && (
-              <div><dt>Dimensions</dt><dd>{lengthCm.trim()} × {widthCm.trim()} × {heightCm.trim()} cm</dd></div>
+                <p className="calc-disclaimer">
+                  Displayed charges are estimates based on the information provided. Final shipping charges are confirmed after physical inspection, packing and weighing. Customs duties and other destination-country charges may apply separately.
+                </p>
+              </div>
             )}
-          </dl>
-          <p className="calc-disclaimer">
-            Displayed charges are estimates based on the information provided. Final shipping charges are confirmed after physical inspection, packing and weighing. Customs duties and other destination-country charges may apply separately.
-          </p>
-          <div className="calc-unavailable-actions">
-            <button
-              type="button"
-              className="button button-red button-small"
-              onClick={() => transferToQuoteForm()}
-            >
-              Use these details in quote form <span aria-hidden="true">→</span>
-            </button>
-            <a className="button button-outline button-small" href={whatsappMessage} target="_blank" rel="noopener noreferrer">
-              Enquire on WhatsApp <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
-      )}
 
-      {transferred && (
-        <p className="calc-transferred" role="status">{transferred}</p>
-      )}
+            {hasUnavailable && response && (
+              <div className="calc-unavailable" role="status" aria-live="polite">
+                <strong>{response.message || 'Rates are currently unavailable for this route. Request a personalised quote.'}</strong>
+                <dl className="calc-summary-mini">
+                  <div><dt>Route</dt><dd>{config.originCountries.find((c) => c.code === originCountry)?.name || 'India'} → {selectedDestination?.name || destinationQuery}</dd></div>
+                  <div><dt>Weight entered</dt><dd>{weightKg.trim()} kg</dd></div>
+                  <div><dt>Shipment type</dt><dd>{shipmentType}</dd></div>
+                  {isMedicine && <div><dt>Medicine</dt><dd>Yes (staff review required)</dd></div>}
+                  {lengthCm.trim() && widthCm.trim() && heightCm.trim() && (
+                    <div><dt>Dimensions</dt><dd>{lengthCm.trim()} × {widthCm.trim()} × {heightCm.trim()} cm</dd></div>
+                  )}
+                </dl>
+                <p className="calc-disclaimer">
+                  Displayed charges are estimates based on the information provided. Final shipping charges are confirmed after physical inspection, packing and weighing. Customs duties and other destination-country charges may apply separately.
+                </p>
+                <div className="calc-unavailable-actions">
+                  <button
+                    type="button"
+                    className="button button-red button-small"
+                    onClick={() => transferToQuoteForm()}
+                  >
+                    Use these details in quote form <span aria-hidden="true">→</span>
+                  </button>
+                  <a className="button button-outline button-small" href={whatsappMessage} target="_blank" rel="noopener noreferrer">
+                    Enquire on WhatsApp <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {transferred && (
+              <p className="calc-transferred" role="status">{transferred}</p>
+            )}
+          </>
+        );
+
+        return isDesktop && portalContainer
+          ? createPortal(resultsContent, portalContainer)
+          : resultsContent;
+      })()}
     </section>
   );
 }
