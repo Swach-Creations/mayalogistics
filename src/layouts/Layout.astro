@@ -60,6 +60,7 @@ const companyLinks = [
           <a aria-current={isActive('/services') ? 'page' : undefined} href="/services">Services</a>
           <a aria-current={isActive('/faqs') ? 'page' : undefined} href="/faqs">FAQs</a>
           <a aria-current={isActive('/shipping-rules') ? 'page' : undefined} href="/shipping-rules">Shipping rules</a>
+          <a data-nav-calculator href="/request-quote#shipping-calculator">Shipping Calculator</a>
           <a aria-current={isActive('/contact') ? 'page' : undefined} href="/contact">Contact</a>
         </nav>
         <div class="nav-actions">
@@ -124,6 +125,15 @@ const companyLinks = [
     if (!event.target.closest('.nav-shell')) setMenu(false);
     if (!event.target.closest('.company-nav') && company) company.open = false;
   });
-  company?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
+  navigation?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
+  const calcNavLink = navigation?.querySelector<HTMLAnchorElement>('[data-nav-calculator]');
+  function syncCalcNavState() {
+    if (!calcNavLink) return;
+    const isCalcActive = location.pathname.replace(/\/+$/, '') === '/request-quote' && location.hash === '#shipping-calculator';
+    if (isCalcActive) calcNavLink.setAttribute('aria-current', 'location');
+    else calcNavLink.removeAttribute('aria-current');
+  }
+  syncCalcNavState();
+  window.addEventListener('hashchange', syncCalcNavState);
   matchMedia('(max-width: 980px)').addEventListener('change', () => setMenu(false));
 </script>

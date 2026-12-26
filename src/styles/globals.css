@@ -50,12 +50,12 @@ h1, h2, h3, h4 { line-height: 1.12; letter-spacing: -0.045em; }
 .company-links { position: absolute; top: 100%; left: 0; width: max-content; min-width: 190px; padding: 6px; margin: 0; list-style: none; background: var(--white); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 25px rgba(6,19,38,.12); }
 .company-links a { display: block; padding: 10px 12px; border-radius: 6px; }
 .company-links a:hover, .company-links a:focus-visible { background: var(--blue-50); }
-:where(#mission, #gallery, #careers, #courier-partners, #domestic, #international, #express-courier, #ocean-freight, #freight) { scroll-margin-top: 90px; }
-.site-navigation { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 26px); flex: 1; }
-.site-navigation a, .nav-track { color: #4a5b6f; font-size: 13px; font-weight: 700; transition: color .2s ease; }
-.site-navigation a:hover, .site-navigation a[aria-current="page"], .nav-track:hover { color: var(--red-700); }
+:where(#mission, #gallery, #careers, #courier-partners, #domestic, #international, #express-courier, #ocean-freight, #freight, #shipping-calculator) { scroll-margin-top: 90px; }
+.site-navigation { display: flex; align-items: center; gap: clamp(12px, 1.5vw, 24px); flex: 1; min-width: 0; }
+.site-navigation a, .nav-track { color: #4a5b6f; font-size: 13px; font-weight: 700; transition: color .2s ease; white-space: nowrap; }
+.site-navigation a:hover, .site-navigation a[aria-current="page"], .site-navigation a[aria-current="location"], .nav-track:hover { color: var(--red-700); }
 .mobile-nav-actions { display: none; }
-.nav-actions { display: flex; align-items: center; gap: 18px; }
+.nav-actions { display: flex; align-items: center; gap: 18px; flex: none; }
 .nav-track span { color: var(--red-600); font-size: 16px; }
 .menu-toggle { display: none; border: 0; background: transparent; color: var(--navy-900); font-weight: 700; }
 
@@ -403,6 +403,21 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
 .login-card p { margin-top: 9px; color: var(--muted); font-size: 14px; }
 .login-card form { display: grid; gap: 15px; margin-top: 26px; }
 
+@media (min-width: 981px) {
+  .nav-shell { max-width: none; }
+}
+
+@media (min-width: 981px) and (max-width: 1160px) {
+  .nav-shell { gap: 14px; }
+  .nav-shell .brand { min-width: 120px; flex: none; }
+  .nav-shell .brand-logo { width: 120px; }
+  .site-navigation { gap: 10px; }
+  .site-navigation a, .company-nav > summary, .nav-track { font-size: 12px; }
+  .company-nav > summary { gap: 3px; }
+  .nav-actions { gap: 12px; }
+  .nav-actions .button-small { padding: 11px 13px; white-space: nowrap; }
+}
+
 @media (max-width: 980px) {
   .site-navigation { gap: 14px; }
   .nav-shell { gap: 16px; }
@@ -476,7 +491,7 @@ details p { max-width: 720px; margin-top: 13px; color: var(--muted); }
   .hero-tracking .tracking-form { grid-template-columns: minmax(0, 1fr); }
 }
 
-.site-navigation > a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.site-navigation > a[aria-current="page"], .site-navigation > a[aria-current="location"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .menu-toggle { align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .menu-toggle svg:last-child, .menu-toggle[aria-expanded="true"] svg:first-of-type { display: none; }
 .menu-toggle[aria-expanded="true"] svg:last-child { display: block; }
