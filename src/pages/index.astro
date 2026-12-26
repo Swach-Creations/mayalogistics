@@ -9,9 +9,9 @@ import InternationalShipping from '../components/InternationalShipping.astro';
 import Layout from '../layouts/Layout.astro';
 
 const stats = [
-  { value: '220+', label: 'Countries served', countTarget: 220, countSuffix: '+' },
-  { value: '20+ years', label: 'Logistics experience' },
-  { value: '20+ partners', label: 'Global courier network' },
+  { value: '220+', label: 'Countries served', countTarget: 220, countSuffix: '+', countChars: 4 },
+  { value: '20+ years', label: 'Logistics experience', countTarget: 20, countSuffix: '+', countAfter: ' years', countChars: 3 },
+  { value: '20+ partners', label: 'Global courier network', countTarget: 20, countSuffix: '+', countAfter: ' partners', countChars: 3 },
   { value: 'Free pickup', label: 'Door-to-door in our service area' },
 ];
 ---
@@ -44,13 +44,19 @@ const stats = [
     </section>
     <section class="stats-band home-stats" aria-label="Maya Logistics at a glance">
       <dl class="container stats-grid">
-        {stats.map(({value, label, countTarget, countSuffix}) => (
+        {stats.map(({value, label, countTarget, countSuffix, countAfter, countChars}) => (
           <div class="stat">
             <dt class="stat-label">{label}</dt>
             <dd class="stat-value">
               {countTarget !== undefined ? (
                 <>
-                  <span data-stat-count={countTarget} data-stat-suffix={countSuffix ?? ''} aria-hidden="true">{value}</span>
+                  <span
+                    class:list={['stat-count', { 'stat-count-prefixed': Boolean(countAfter) }]}
+                    style={`min-width:${countChars ?? 4}ch;`}
+                    data-stat-count={countTarget}
+                    data-stat-suffix={countSuffix ?? ''}
+                    aria-hidden="true"
+                  >{`${countTarget}${countSuffix ?? ''}`}</span>{countAfter && <span aria-hidden="true">{countAfter}</span>}
                   <span class="sr-only">{value}</span>
                 </>
               ) : value}
@@ -101,7 +107,8 @@ const stats = [
   .home-stats .stats-grid { gap: 12px; }
   .home-stats .stat { display: flex; flex-direction: column-reverse; justify-content: center; min-width: 0; min-height: 112px; padding: 14px 16px; border: 1px solid #38506a; border-radius: 12px; background: var(--navy-900); text-align: center; }
   .home-stats .stat-value { margin: 0; }
-  .home-stats [data-stat-count] { display: inline-block; min-width: 4ch; font-variant-numeric: tabular-nums; }
+  .home-stats .stat-count { display: inline-block; font-variant-numeric: tabular-nums; text-align: center; }
+  .home-stats .stat-count-prefixed { text-align: right; }
   .home-stats .stat-label { color: #c6d4e0; }
   @media (max-width: 720px) {
     .home-stats .stats-grid { gap: 8px; }
@@ -111,79 +118,87 @@ const stats = [
 </style>
 
 <script>
-  const statEls = document.querySelectorAll<HTMLElement>('[data-stat-count]');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const statsSection = document.querySelector<HTMLElement>('.home-stats');
+  const counters = Array.from(statsSection?.querySelectorAll<HTMLElement>('[data-stat-count]') ?? [])
+    .map(el => {
+      const target = Number(el.dataset.statCount);
+      const suffix = el.dataset.statSuffix ?? '';
+      return { el, target, finalText: `${target}${suffix}` };
+    })
+    .filter(({ target }) => Number.isFinite(target) && target > 0);
 
-  statEls.forEach(el => {
-    const target = Number(el.dataset.statCount);
-    const suffix = el.dataset.statSuffix ?? '';
-    const finalText = `${target}${suffix}`;
+  if (statsSection && counters.length > 0) {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let hasAnimated = false;
     let rafId = 0;
 
-    const finish = () => {
+    const finishAll = () => {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      el.textContent = finalText;
+      counters.forEach(({ el, finalText }) => {
+        el.textContent = finalText;
+      });
       hasAnimated = true;
     };
 
-    const startAnimation = () => {
+    const startAll = () => {
       if (hasAnimated) return;
       hasAnimated = true;
-      if (motion.matches || !Number.isFinite(target) || target <= 0) {
-        el.textContent = finalText;
+      if (motion.matches) {
+        finishAll();
         return;
       }
       const duration = 1700;
       const start = performance.now();
       const step = (now: number) => {
         if (motion.matches) {
-          finish();
+          finishAll();
           return;
         }
         const progress = Math.min((now - start) / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
         if (progress >= 1) {
-          el.textContent = finalText;
-          rafId = 0;
+          finishAll();
           return;
         }
-        el.textContent = String(Math.round(eased * target));
+        counters.forEach(({ el, target }) => {
+          el.textContent = String(Math.round(eased * target));
+        });
         rafId = requestAnimationFrame(step);
       };
       rafId = requestAnimationFrame(step);
     };
 
     if (motion.matches || !('IntersectionObserver' in window)) {
-      finish();
-      return;
-    }
-
-    el.textContent = '0';
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(entry => entry.isIntersecting)) {
+      finishAll();
+    } else {
+      counters.forEach(({ el }) => {
+        el.textContent = '0';
+      });
+      const observer = new IntersectionObserver(
+        entries => {
+          if (entries.some(entry => entry.isIntersecting)) {
+            observer.disconnect();
+            startAll();
+          }
+        },
+        { threshold: 0.25 },
+      );
+      observer.observe(statsSection);
+      motion.addEventListener('change', () => {
+        if (motion.matches) {
           observer.disconnect();
-          startAnimation();
+          finishAll();
         }
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(el);
-    motion.addEventListener('change', () => {
-      if (motion.matches) {
-        observer.disconnect();
-        finish();
-      }
-    });
-    window.addEventListener('pagehide', () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    });
-  });
+      });
+      window.addEventListener('pagehide', () => {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      });
+    }
+  }
 </script>
