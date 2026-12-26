@@ -148,6 +148,14 @@ export default function ShippingCalculator() {
   }, []);
 
   useEffect(() => {
+    if (window.location.hash !== '#shipping-calculator') return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('shipping-calculator')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
       if (comboRef.current && !comboRef.current.contains(event.target as Node)) {
         setDropdownOpen(false);
@@ -375,7 +383,7 @@ export default function ShippingCalculator() {
   const comboListId = `${idPrefix}-dest-listbox`;
 
   return (
-    <section className="calc-card" aria-labelledby={`${idPrefix}-title`}>
+    <section id="shipping-calculator" className="calc-card" aria-labelledby={`${idPrefix}-title`}>
       <div className="calc-header">
         <span className="kicker">Rate estimator</span>
         <h2 id={`${idPrefix}-title`}>International Shipping Calculator</h2>
