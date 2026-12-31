@@ -1,11 +1,25 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { db, migrate } from './db.mjs';
 import { encode, verify } from './account.mjs';
 import { startNotifications } from './mail.mjs';
 import { applyDelhiveryScan, delhiveryScan, digest, driverShipment, issueDriverLink, revokeDriverLink, webhookAuthorized } from './tracking-automation.mjs';
+import {
+  MAX_VIDEO_BYTES_POSTGRES,
+  MAX_VIDEO_BYTES_R2,
+  UUID_RE,
+  formatIstDate,
+  getOfferScheduleState,
+  getR2Config,
+  getR2Object,
+  isSafeMediaUrl,
+  parseByteRange,
+  putR2Object,
+  validateMediaUpload,
+  validateOfferPayload,
+} from './offers-media.mjs';
 
 import tracking from './tracking-options.json' with { type: 'json' };
 import shippingRates from './shipping-rates.json' with { type: 'json' };
@@ -32,8 +46,11 @@ app.post('/api/carrier/delhivery',async(req,res)=>{
   res.json({result});
 });
 app.use((req,res,next) => {
-  if (!['GET','HEAD'].includes(req.method) && (req.headers.origin !== origin || !req.is('application/json')))
-    return res.sendStatus(403);
+  if (!['GET','HEAD'].includes(req.method)) {
+    const isMediaUpload = req.method === 'POST' && req.path === '/api/staff/media' && (req.is('image/*') || req.is('video/*'));
+    if (req.headers.origin !== origin || (!req.is('application/json') && !isMediaUpload))
+      return res.sendStatus(403);
+  }
   next();
 });
 const cookie = {httpOnly:true, secure:production, sameSite:'lax', path:'/api/staff'};
@@ -99,8 +116,9 @@ app.post('/api/staff/login',rateLimit({windowMs:600000,limit:50}),async(req,res)
   res.cookie('maya_session',token,{...cookie,maxAge:8*3600000}).json({ok:true});
 });
 app.use('/api/staff',async(req,res,next)=>{
-  const {rowCount}=await db.query('SELECT 1 FROM maya_sessions WHERE digest=$1 AND expires_at>now()',[digest(req.cookies.maya_session || '')]);
-  if (!rowCount) return res.sendStatus(401);
+  const {rows:[session]}=await db.query('SELECT email FROM maya_sessions WHERE digest=$1 AND expires_at>now()',[digest(req.cookies.maya_session || '')]);
+  if (!session) return res.sendStatus(401);
+  req.staffEmail=session.email;
   next();
 });
 app.post('/api/staff/logout',async(req,res)=>{
@@ -186,16 +204,231 @@ app.put('/api/staff/content/:slug',async(req,res)=>{
   const content={};
   const keys=slug==='contact_details'?['phone','email','address','whatsapp']:['title','body',...(slug==='gallery'?['photo']:[])];
   for(const key of keys) content[key]=field(data,key,key==='body'?8000:1000);
-  if(content.photo && !/^https:\/\//i.test(content.photo)) bad('Use an HTTPS photo URL.');
+  if(content.photo && !isSafeMediaUrl(content.photo)) bad('Use an uploaded image or an HTTPS photo URL.');
   await db.query(`INSERT INTO site_content(slug,content,is_published) VALUES ($1,$2,$3) ON CONFLICT(slug)
     DO UPDATE SET content=excluded.content,is_published=excluded.is_published,updated_at=now()`,[slug,content,req.body.is_published]);
   res.json({ok:true});
 });
+const r2Config = getR2Config();
+const rawMediaUpload = express.raw({
+  type: ['image/*', 'video/*'],
+  limit: r2Config ? MAX_VIDEO_BYTES_R2 : MAX_VIDEO_BYTES_POSTGRES,
+});
+app.post('/api/staff/media', rateLimit({ windowMs: 600000, limit: 60 }), rawMediaUpload, async (req, res) => {
+  const rawNameHeader = req.get('X-File-Name') || '';
+  let decodedName = '';
+  try { decodedName = rawNameHeader ? decodeURIComponent(rawNameHeader) : ''; } catch { decodedName = rawNameHeader; }
+  const validated = validateMediaUpload({
+    buffer: req.body,
+    contentType: req.get('Content-Type') || '',
+    rawFilename: decodedName,
+    r2Enabled: Boolean(r2Config),
+  });
+  if (!validated.ok) return res.status(400).json({ error: validated.error });
+  const id = randomUUID();
+  const objectKey = `maya/${validated.kind}s/${id}.${validated.ext}`;
+  let storageBackend = 'postgres';
+  let publicUrl = `/api/media/${id}`;
+  if (r2Config) {
+    await putR2Object(r2Config, objectKey, req.body, validated.mimeType);
+    storageBackend = 'r2';
+    if (r2Config.publicUrl) publicUrl = `${r2Config.publicUrl}/${objectKey}`;
+  }
+  await db.query(
+    `INSERT INTO media_assets(id, storage_backend, object_key, filename, mime_type, kind, size_bytes, data, uploaded_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [
+      id,
+      storageBackend,
+      storageBackend === 'r2' ? objectKey : null,
+      validated.filename,
+      validated.mimeType,
+      validated.kind,
+      validated.sizeBytes,
+      storageBackend === 'postgres' ? req.body : null,
+      req.staffEmail || null,
+    ],
+  );
+  res.status(201).json({
+    id,
+    url: publicUrl,
+    kind: validated.kind,
+    mimeType: validated.mimeType,
+    sizeBytes: validated.sizeBytes,
+    filename: validated.filename,
+    storage: storageBackend,
+  });
+});
+
+const offerSelectCols = `id, title, short_description, detailed_text, validity_text,
+  media_type, media_url, media_alt, cta_text, cta_url,
+  is_published, is_enabled,
+  to_char(start_date, 'YYYY-MM-DD') AS start_date,
+  to_char(end_date, 'YYYY-MM-DD') AS end_date,
+  display_order, created_at, updated_at`;
+
+app.get('/api/staff/offers', async (req, res) => {
+  const today = formatIstDate();
+  const { rows } = await db.query(
+    `SELECT ${offerSelectCols} FROM offers ORDER BY display_order ASC, created_at DESC`,
+  );
+  res.json(rows.map((row) => ({ ...row, schedule_state: getOfferScheduleState(row, today) })));
+});
+
+app.post('/api/staff/offers', async (req, res) => {
+  const parsed = validateOfferPayload(req.body);
+  if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+  const o = parsed.value;
+  const { rows: [row] } = await db.query(
+    `INSERT INTO offers(
+       title, short_description, detailed_text, validity_text,
+       media_type, media_url, media_alt, cta_text, cta_url,
+       is_published, is_enabled, start_date, end_date, display_order
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+     RETURNING ${offerSelectCols}`,
+    [
+      o.title, o.short_description, o.detailed_text, o.validity_text,
+      o.media_type, o.media_url, o.media_alt, o.cta_text, o.cta_url,
+      o.is_published, o.is_enabled, o.start_date, o.end_date, o.display_order,
+    ],
+  );
+  res.status(201).json({ ...row, schedule_state: getOfferScheduleState(row, formatIstDate()) });
+});
+
+app.put('/api/staff/offers/:id', async (req, res) => {
+  const id = req.params.id;
+  if (!UUID_RE.test(id)) bad('Invalid offer ID.');
+  const parsed = validateOfferPayload(req.body);
+  if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+  const o = parsed.value;
+  const { rows: [row] } = await db.query(
+    `UPDATE offers SET
+       title=$2, short_description=$3, detailed_text=$4, validity_text=$5,
+       media_type=$6, media_url=$7, media_alt=$8, cta_text=$9, cta_url=$10,
+       is_published=$11, is_enabled=$12, start_date=$13, end_date=$14,
+       display_order=$15, updated_at=now()
+     WHERE id=$1
+     RETURNING ${offerSelectCols}`,
+    [
+      id, o.title, o.short_description, o.detailed_text, o.validity_text,
+      o.media_type, o.media_url, o.media_alt, o.cta_text, o.cta_url,
+      o.is_published, o.is_enabled, o.start_date, o.end_date, o.display_order,
+    ],
+  );
+  if (!row) return res.status(404).json({ error: 'Offer not found.' });
+  res.json({ ...row, schedule_state: getOfferScheduleState(row, formatIstDate()) });
+});
+
+app.patch('/api/staff/offers/:id/toggle', async (req, res) => {
+  const id = req.params.id;
+  if (!UUID_RE.test(id)) bad('Invalid offer ID.');
+  if (typeof req.body?.is_enabled !== 'boolean') bad('Provide is_enabled as a boolean.');
+  const { rows: [row] } = await db.query(
+    `UPDATE offers SET is_enabled=$2, updated_at=now() WHERE id=$1 RETURNING ${offerSelectCols}`,
+    [id, req.body.is_enabled],
+  );
+  if (!row) return res.status(404).json({ error: 'Offer not found.' });
+  res.json({ ...row, schedule_state: getOfferScheduleState(row, formatIstDate()) });
+});
+
+app.post('/api/staff/offers/reorder', async (req, res) => {
+  const ids = req.body?.ids;
+  if (!Array.isArray(ids) || ids.length > 200 || !ids.every((v) => typeof v === 'string' && UUID_RE.test(v))) {
+    bad('Provide a valid ordered list of offer IDs.');
+  }
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    for (let i = 0; i < ids.length; i++) {
+      await client.query('UPDATE offers SET display_order=$2, updated_at=now() WHERE id=$1', [ids[i], i]);
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+  res.json({ ok: true });
+});
+
+app.delete('/api/staff/offers/:id', async (req, res) => {
+  const id = req.params.id;
+  if (!UUID_RE.test(id)) bad('Invalid offer ID.');
+  const { rowCount } = await db.query('DELETE FROM offers WHERE id=$1', [id]);
+  if (!rowCount) return res.status(404).json({ error: 'Offer not found.' });
+  res.json({ ok: true });
+});
+
 app.get('/api/content/:slug',async(req,res)=>{
   const {rows:[row]}=await db.query('SELECT content FROM site_content WHERE slug=$1 AND is_published',[req.params.slug]);
   res.json(row?.content??null);
 });
+app.get('/api/offers', rateLimit({ windowMs: 60000, limit: 120 }), async (req, res) => {
+  const today = formatIstDate();
+  const { rows } = await db.query(
+    `SELECT id, title, short_description, detailed_text, validity_text,
+            media_type, media_url, media_alt, cta_text, cta_url,
+            to_char(start_date, 'YYYY-MM-DD') AS start_date,
+            to_char(end_date, 'YYYY-MM-DD') AS end_date,
+            display_order
+     FROM offers
+     WHERE is_published = true
+       AND is_enabled = true
+       AND (start_date IS NULL OR start_date <= $1::date)
+       AND (end_date IS NULL OR end_date >= $1::date)
+     ORDER BY display_order ASC, created_at DESC`,
+    [today],
+  );
+  res.json(rows);
+});
+app.get('/api/media/:id', rateLimit({ windowMs: 60000, limit: 300 }), async (req, res) => {
+  const id = req.params.id;
+  if (!UUID_RE.test(id)) return res.sendStatus(404);
+  const { rows: [meta] } = await db.query(
+    'SELECT storage_backend, object_key, mime_type, size_bytes, filename FROM media_assets WHERE id=$1',
+    [id],
+  );
+  if (!meta) return res.sendStatus(404);
+  const safeHeaders = {
+    'Content-Type': meta.mime_type,
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Accept-Ranges': 'bytes',
+  };
+  if (meta.storage_backend === 'r2' && r2Config && meta.object_key) {
+    const upstream = await getR2Object(r2Config, meta.object_key, req.get('Range'));
+    if (!upstream.ok && upstream.status !== 206) return res.sendStatus(upstream.status === 416 ? 416 : 404);
+    Object.entries(safeHeaders).forEach(([k, v]) => res.set(k, v));
+    for (const h of ['Content-Length', 'Content-Range']) {
+      const val = upstream.headers.get(h);
+      if (val) res.set(h, val);
+    }
+    return res.status(upstream.status).send(Buffer.from(await upstream.arrayBuffer()));
+  }
+  const { rows: [blob] } = await db.query('SELECT data FROM media_assets WHERE id=$1', [id]);
+  if (!blob?.data) return res.sendStatus(404);
+  const total = blob.data.length;
+  const range = parseByteRange(req.get('Range'), total);
+  Object.entries(safeHeaders).forEach(([k, v]) => res.set(k, v));
+  if (range?.invalid) {
+    res.set('Content-Range', `bytes */${total}`);
+    return res.sendStatus(416);
+  }
+  if (range) {
+    const chunk = blob.data.subarray(range.start, range.end + 1);
+    res.set('Content-Range', `bytes ${range.start}-${range.end}/${total}`);
+    res.set('Content-Length', String(chunk.length));
+    return res.status(206).send(chunk);
+  }
+  res.set('Content-Length', String(total));
+  return res.send(blob.data);
+});
 app.use((err,req,res,next)=>{
+  if (err?.type === 'entity.too.large') {
+    const mb = Math.round((r2Config ? MAX_VIDEO_BYTES_R2 : MAX_VIDEO_BYTES_POSTGRES) / (1024 * 1024));
+    return res.status(413).json({ error: `Uploaded file is too large (maximum ${mb} MB).` });
+  }
   const status=err.status||500;
   if(status>=500) console.error('API error',err.code || err.name);
   res.status(status).json({error:status===400?err.message:'Service temporarily unavailable. Please contact Maya on WhatsApp.'});

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import StaffTracking from './StaffTracking';
+import StaffOffers from './StaffOffers';
+import MediaUploadControl from './MediaUploadControl';
 import { api } from '../lib/api';
 
 type RequestRow = Record<string,string|string[]|null> & {id:string; reference_code:string; status:string; tracking_numbers?:string[]};
@@ -24,10 +26,19 @@ function Editor({entry,onSave}:{entry:Entry;onSave:(entry:Entry)=>Promise<void>}
   async function save(event:FormEvent) {
     event.preventDefault(); setBusy(true); setNotice('');
     try {await onSave({...entry,content:values,is_published:published});setNotice(published?'Published':'Saved as draft');}
-    catch(error){setNotice(describe(error));} finally {setBusy(false);}
+    catch(error){setNotice(describe(error));} finally{setBusy(false);}
   }
   return <details className="staff-content-editor"><summary>{sections[entry.slug]}</summary><form onSubmit={save}>
-    {keys.map(key=><label className="form-field" key={key}>{key==='photo'?'Photo URL (HTTPS)':key === 'whatsapp' ? 'WhatsApp' : key[0].toUpperCase() + key.slice(1)}
+    {keys.map(key=>key==='photo' && entry.slug==='gallery' ? (
+      <MediaUploadControl
+        key={key}
+        kind="image"
+        value={values.photo||''}
+        onChange={url=>setValues({...values,photo:url})}
+        label="Gallery image"
+        urlPlaceholder="https://example.com/gallery-photo.webp"
+      />
+    ) : <label className="form-field" key={key}>{key === 'whatsapp' ? 'WhatsApp' : key[0].toUpperCase() + key.slice(1)}
       <textarea className="input-control" value={values[key]||''} onChange={e=>setValues({...values,[key]:e.target.value})}/></label>)}
     <label className="staff-publish-toggle"><input type="checkbox" checked={published} onChange={e=>setPublished(e.target.checked)}/> Show on website</label>
     <div><button className="button button-dark" disabled={busy}>Save changes</button></div><small role="status">{notice}</small>
@@ -62,6 +73,7 @@ export default function StaffDashboard() {
         <button className="staff-signout" onClick={logout}>Sign out</button>
       </header>
       <StaffTracking />
+      <StaffOffers />
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dashboard-grid">
         <section className="dashboard-card">
