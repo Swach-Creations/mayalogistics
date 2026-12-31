@@ -1,5 +1,5 @@
 ---
-import { Instagram, MapPin, MessageCircle, X, Youtube } from 'lucide-react';
+import { Instagram, Mail, MapPin, MessageCircle, X, Youtube } from 'lucide-react';
 
 interface Props {
   headingId: string;
@@ -7,23 +7,24 @@ interface Props {
 
 const { headingId } = Astro.props;
 const socialLinks = [
-  { label: 'Instagram', href: 'https://www.instagram.com/maya_logistics_mangaluru/', icon: Instagram },
-  { label: 'YouTube', href: 'https://www.youtube.com/@mayalogistics-q5f', icon: Youtube },
-  { label: 'X', href: 'https://x.com/MayaLogistec', icon: X },
-  { label: 'Google Business Profile', href: 'https://share.google/VByEXdMIpKqIt8Zo0', icon: MapPin },
-  { label: 'WhatsApp', href: 'https://wa.me/919187307510', icon: MessageCircle },
+  { label: 'Instagram', href: 'https://www.instagram.com/maya_logistics_mangaluru/', icon: Instagram, external: true },
+  { label: 'YouTube', href: 'https://www.youtube.com/@mayalogistics-q5f', icon: Youtube, external: true },
+  { label: 'X', href: 'https://x.com/MayaLogistec', icon: X, external: true },
+  { label: 'Google Business Profile', href: 'https://share.google/VByEXdMIpKqIt8Zo0', icon: MapPin, external: true },
+  { label: 'WhatsApp', href: 'https://wa.me/919187307510', icon: MessageCircle, external: true },
+  { label: 'Mail', href: 'mailto:mayalogisticsin@gmail.com?subject=Maya%20Logistics%20%E2%80%93%20General%20Enquiry', icon: Mail, external: false },
 ];
 ---
 
 <section class="social-links" aria-labelledby={headingId}>
   <h2 class="social-title" id={headingId}>Connect with Maya</h2>
   <ul class="social-list" role="list">
-    {socialLinks.map(({ label, href, icon: Icon }) => (
+    {socialLinks.map(({ label, href, icon: Icon, external }) => (
       <li>
-        <a href={href} target="_blank" rel="noopener noreferrer">
+        <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
           <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
           <span>{label}</span>
-          <span class="sr-only"> (opens in a new tab)</span>
+          {external && <span class="sr-only"> (opens in a new tab)</span>}
         </a>
       </li>
     ))}

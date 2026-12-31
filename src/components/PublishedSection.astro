@@ -34,7 +34,7 @@ const { section } = Astro.props;
             if (tagline && tagline.textContent?.trim() !== content.title) tagline.textContent = content.title;
           }
           append('p',content.body);
-          if(section==='gallery' && /^https:\/\//i.test(content.photo||'')) {
+          if(section==='gallery' && (/^https:\/\//i.test(content.photo||'') || /^\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(content.photo||''))) {
             const photo=document.createElement('img');
             photo.src=content.photo;photo.alt=content.title||'Maya Logistics gallery';photo.loading='lazy';box.append(photo);
           }
