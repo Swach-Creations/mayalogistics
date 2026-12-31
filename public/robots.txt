@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /staff/
+Disallow: /driver/
+Disallow: /api/staff/
+
+Sitemap: https://mayalogistics.in/sitemap.xml

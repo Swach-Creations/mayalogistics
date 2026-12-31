@@ -1,0 +1,82 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ShippingCalculator from '../components/ShippingCalculator';
+import { buildBreadcrumbSchema, buildWebPageSchema } from '../lib/seo';
+
+const pageTitle = 'International Courier Rates & Price Calculator | Maya Logistics';
+const pageDescription = 'Check international courier rates from India with the Maya Logistics shipping calculator. Enter your destination, parcel weight and dimensions to explore available shipping estimates. Get express and international shipping quotes with personalised support.';
+
+const schemas = [
+  buildWebPageSchema({ name: pageTitle, description: pageDescription, pathname: '/price/' }),
+  buildBreadcrumbSchema([
+    { name: 'Home', pathname: '/' },
+    { name: 'Price', pathname: '/price/' },
+  ]),
+];
+---
+
+<Layout title={pageTitle} description={pageDescription} structuredData={schemas}>
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Price</span></div>
+        <span class="eyebrow" style="margin-top:28px;">Shipping rates</span>
+        <h1>International Courier Prices &amp; <em class="highlight">Shipping Calculator from India</em></h1>
+        <p>Estimate international courier rates from India and Mangalore with the Maya Logistics shipping calculator. Enter your destination country, parcel weight, and optional dimensions to view available shipping options.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container price-page-shell">
+        <div class="price-calc-wrap">
+          <ShippingCalculator client:load />
+          <aside class="price-side-card" aria-labelledby="price-help-heading">
+            <span class="kicker">Need a custom rate?</span>
+            <h2 id="price-help-heading">Clear guidance before you <em>ship.</em></h2>
+            <p>Displayed rates are estimates based on your entered weight, dimensions, and destination. Final shipping charges are confirmed after physical inspection, packing, and weighing.</p>
+            <ul class="price-checklist">
+              <li>Covers international documents, non-documents, and eligible consignments.</li>
+              <li>Shows express and economy options where available for the selected route.</li>
+              <li>Select any estimate to carry your details straight into the <a href="/request-quote/">Request a Quote</a> form.</li>
+            </ul>
+            <div class="price-side-actions">
+              <a class="button button-red" href="/request-quote/">Request a personalised quote <span aria-hidden="true">→</span></a>
+              <a class="whatsapp-link" href="https://wa.me/919187307510" target="_blank" rel="noreferrer">Enquire on WhatsApp <span aria-hidden="true">↗</span></a>
+            </div>
+          </aside>
+        </div>
+        <div id="shipping-calculator-results" class="quote-results-slot"></div>
+      </div>
+    </section>
+
+    <section class="section section-tight seo-guide-section" aria-labelledby="pricing-guide-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="kicker">Understanding courier pricing</span>
+            <h2 id="pricing-guide-heading">How international shipping rates are <em>calculated.</em></h2>
+            <p class="section-lead">International parcel shipping costs depend on destination, parcel weight, box dimensions, and the selected service speed.</p>
+          </div>
+        </div>
+        <div class="seo-info-grid">
+          <article class="seo-info-card">
+            <h3>Actual vs volumetric weight</h3>
+            <p>Actual weight is the physical packed weight on a scale in kilograms. Volumetric weight reflects the space a box occupies using length × width × height (in cm) divided by the applicable carrier volumetric divisor.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Chargeable weight</h3>
+            <p>Carriers bill on chargeable weight — whichever is higher between actual weight and volumetric weight — rounded according to the applicable weight-slab rules.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Destination &amp; service options</h3>
+            <p>Rates vary by destination country or zone and whether express or economy services are available. Compare options side by side inside the calculator above, or review <a href="/services/">all courier and freight services</a>.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Taxes &amp; additional charges</h3>
+            <p>Estimates itemise applicable GST where enabled. Customs duties, destination-country taxes, remote-area fees, or special handling charges may apply separately. Check <a href="/shipping-rules/">shipping rules</a> before packing or <a href="/contact/">contact Maya Logistics</a> for help.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+</Layout>

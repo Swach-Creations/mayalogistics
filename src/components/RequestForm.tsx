@@ -83,6 +83,16 @@ export default function RequestForm({ kind }: RequestFormProps) {
     };
 
     window.addEventListener('maya:quote-prefill', handlePrefill);
+    try {
+      const pendingRaw = sessionStorage.getItem('maya:pending-quote-prefill');
+      if (pendingRaw) {
+        sessionStorage.removeItem('maya:pending-quote-prefill');
+        const pending = JSON.parse(pendingRaw) as QuotePrefillDetail;
+        window.dispatchEvent(new CustomEvent<QuotePrefillDetail>('maya:quote-prefill', { detail: pending }));
+      }
+    } catch {
+      // Ignore storage or JSON parse errors.
+    }
     return () => window.removeEventListener('maya:quote-prefill', handlePrefill);
   }, [isQuote]);
 
