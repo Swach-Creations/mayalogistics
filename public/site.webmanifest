@@ -1,0 +1,21 @@
+{
+  "name": "Maya Logistics",
+  "short_name": "Maya Logistics",
+  "description": "Domestic and international courier service in Mangalore delivering across India and 220+ countries.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#071b35",
+  "theme_color": "#071b35",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
