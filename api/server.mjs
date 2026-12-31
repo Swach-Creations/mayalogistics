@@ -25,14 +25,23 @@ import tracking from './tracking-options.json' with { type: 'json' };
 import shippingRates from './shipping-rates.json' with { type: 'json' };
 import { calculateShippingRates, getPublicShippingConfig } from './shipping-calculator.mjs';
 import { calculateLiveShippingRates } from './shipping-rate-provider.mjs';
+import { buildAllowedOrigins, checkWriteRequestSecurity } from './request-security.mjs';
 
 const app = express();
 const production = process.env.NODE_ENV === 'production';
-const origin = process.env.SITE_ORIGIN || (production ? '' : 'http://localhost:4321');
-if (!origin) throw Error('SITE_ORIGIN required');
+const { canonicalOrigin, allowedOrigins } = buildAllowedOrigins({
+  siteOriginEnv: process.env.SITE_ORIGIN || '',
+  allowedOriginsEnv: process.env.ALLOWED_ORIGINS || '',
+  production,
+});
+if (production && allowedOrigins.size === 0) throw Error('SITE_ORIGIN required');
 app.disable('x-powered-by');
 app.use(express.json({limit:'40kb'}), cookieParser());
 app.use((req,res,next) => {
+  const incomingId = req.get('X-Request-Id');
+  const requestId = incomingId && /^[a-zA-Z0-9._-]{8,64}$/.test(incomingId) ? incomingId : randomUUID();
+  req.requestId = requestId;
+  res.set('X-Request-Id', requestId);
   res.set('Cache-Control','no-store');
   next();
 });
@@ -46,10 +55,29 @@ app.post('/api/carrier/delhivery',async(req,res)=>{
   res.json({result});
 });
 app.use((req,res,next) => {
-  if (!['GET','HEAD'].includes(req.method)) {
-    const isMediaUpload = req.method === 'POST' && req.path === '/api/staff/media' && (req.is('image/*') || req.is('video/*'));
-    if (req.headers.origin !== origin || (!req.is('application/json') && !isMediaUpload))
-      return res.sendStatus(403);
+  const check = checkWriteRequestSecurity({
+    method: req.method,
+    path: req.path,
+    originHeader: req.headers.origin,
+    contentType: req.headers['content-type'],
+    contentLength: req.headers['content-length'],
+    transferEncoding: req.headers['transfer-encoding'],
+    allowedOrigins,
+    production,
+  });
+  if (!check.ok) {
+    console.warn('Blocked write request', JSON.stringify({
+      requestId: req.requestId,
+      method: req.method,
+      path: req.path,
+      code: check.code,
+      origin: req.headers.origin || null,
+    }));
+    return res.status(check.status).json({
+      error: check.error,
+      code: check.code,
+      requestId: req.requestId,
+    });
   }
   next();
 });
@@ -110,14 +138,26 @@ app.post('/api/staff/login',rateLimit({windowMs:600000,limit:50}),async(req,res)
   const email=field(req.body,'email',254,true).toLowerCase(),password=req.body.password;
   if (typeof password!=='string'||password.length>512) bad('Invalid credentials.');
   const {rows:[user]}=await db.query('SELECT password_hash FROM maya_staff WHERE email=$1',[email]);
-  if (!await verify(password,user?.password_hash ?? dummy)||!user) return res.sendStatus(401);
+  if (!await verify(password,user?.password_hash ?? dummy)||!user) {
+    return res.status(401).json({
+      error: 'Incorrect email or password.',
+      code: 'INVALID_CREDENTIALS',
+      requestId: req.requestId,
+    });
+  }
   const token=randomBytes(32).toString('hex');
   await db.query("INSERT INTO maya_sessions VALUES ($1,$2,now()+interval '8 hours')",[digest(token),email]);
   res.cookie('maya_session',token,{...cookie,maxAge:8*3600000}).json({ok:true});
 });
 app.use('/api/staff',async(req,res,next)=>{
   const {rows:[session]}=await db.query('SELECT email FROM maya_sessions WHERE digest=$1 AND expires_at>now()',[digest(req.cookies.maya_session || '')]);
-  if (!session) return res.sendStatus(401);
+  if (!session) {
+    return res.status(401).json({
+      error: 'Your staff session has expired. Please sign in again.',
+      code: 'UNAUTHORIZED',
+      requestId: req.requestId,
+    });
+  }
   req.staffEmail=session.email;
   next();
 });
@@ -356,7 +396,7 @@ app.delete('/api/staff/offers/:id', async (req, res) => {
   const id = req.params.id;
   if (!UUID_RE.test(id)) bad('Invalid offer ID.');
   const { rowCount } = await db.query('DELETE FROM offers WHERE id=$1', [id]);
-  if (!rowCount) return res.status(404).json({ error: 'Offer not found.' });
+  if (!rowCount) return res.status(404).json({ error: 'Offer not found.', code: 'NOT_FOUND', requestId: req.requestId });
   res.json({ ok: true });
 });
 
@@ -427,11 +467,26 @@ app.get('/api/media/:id', rateLimit({ windowMs: 60000, limit: 300 }), async (req
 app.use((err,req,res,next)=>{
   if (err?.type === 'entity.too.large') {
     const mb = Math.round((r2Config ? MAX_VIDEO_BYTES_R2 : MAX_VIDEO_BYTES_POSTGRES) / (1024 * 1024));
-    return res.status(413).json({ error: `Uploaded file is too large (maximum ${mb} MB).` });
+    return res.status(413).json({
+      error: `Uploaded file is too large (maximum ${mb} MB).`,
+      code: 'PAYLOAD_TOO_LARGE',
+      requestId: req.requestId,
+    });
   }
   const status=err.status||500;
-  if(status>=500) console.error('API error',err.code || err.name);
-  res.status(status).json({error:status===400?err.message:'Service temporarily unavailable. Please contact Maya on WhatsApp.'});
+  if(status>=500) {
+    console.error('API error', JSON.stringify({
+      requestId: req.requestId,
+      method: req.method,
+      path: req.path,
+      code: err.code || err.name,
+    }));
+  }
+  res.status(status).json({
+    error: status === 400 ? err.message : 'Service temporarily unavailable. Please try again or contact Maya on WhatsApp.',
+    code: status === 400 ? 'VALIDATION_ERROR' : 'INTERNAL_ERROR',
+    requestId: req.requestId,
+  });
 });
 await migrate();
 startNotifications();
