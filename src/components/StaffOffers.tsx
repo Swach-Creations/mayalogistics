@@ -200,11 +200,12 @@ export default function StaffOffers() {
   }
 
   async function deleteOffer(id: string) {
+    if (busy) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await api(`staff/offers/${id}`, 'DELETE');
+      await api<{ ok: boolean }>(`staff/offers/${id}`, 'DELETE');
       setConfirmDeleteId(null);
       if (editingId === id) cancelEdit();
       await loadOffers();
@@ -530,11 +531,12 @@ export default function StaffOffers() {
                         disabled={busy}
                         onClick={() => deleteOffer(offer.id)}
                       >
-                        Confirm delete
+                        {busy ? 'Deleting…' : 'Confirm delete'}
                       </button>
                       <button
                         type="button"
                         className="offer-mini-btn"
+                        disabled={busy}
                         onClick={() => setConfirmDeleteId(null)}
                       >
                         Cancel
