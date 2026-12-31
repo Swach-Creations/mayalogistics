@@ -2,16 +2,28 @@
 import Layout from '../layouts/Layout.astro';
 import RequestForm from '../components/RequestForm';
 import ShippingCalculator from '../components/ShippingCalculator';
+import { buildBreadcrumbSchema, buildWebPageSchema } from '../lib/seo';
+
+const pageTitle = 'Request Courier Quote in Mangalore | Maya Logistics';
+const pageDescription = 'Request a domestic or international courier quote from Maya Logistics in Mangalore. Share your destination, parcel weight and shipment details to explore available shipping options. Get personalised assistance for express courier, international shipping and freight enquiries.';
+
+const schemas = [
+  buildWebPageSchema({ name: pageTitle, description: pageDescription, pathname: '/request-quote/' }),
+  buildBreadcrumbSchema([
+    { name: 'Home', pathname: '/' },
+    { name: 'Request a Quote', pathname: '/request-quote/' },
+  ]),
+];
 ---
 
-<Layout title="Request a Quote | Maya Logistics" description="Check international shipping details with the Maya Logistics calculator and request a personalised domestic or international courier quote from Mangalore.">
+<Layout title={pageTitle} description={pageDescription} structuredData={schemas}>
   <main>
     <section class="page-hero">
       <div class="container">
         <div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Request a quote</span></div>
         <span class="eyebrow" style="margin-top:28px;">Request a quote</span>
-        <h1>Tell us where it is <em class="highlight">going.</em></h1>
-        <p>Share what you know about the parcel and we will review the route, packing needs, and available options. The final charge is confirmed after packing and weighing.</p>
+        <h1>Request a Courier &amp; <em class="highlight">International Shipping Quote</em></h1>
+        <p>Share your destination, parcel weight, and shipment details for a personalised domestic courier quotation or international shipping quote from Mangalore. Final charges are confirmed after packing and weighing.</p>
       </div>
     </section>
     <section class="section">
@@ -20,14 +32,43 @@ import ShippingCalculator from '../components/ShippingCalculator';
           <aside class="form-aside">
             <span class="kicker">A considered quote</span>
             <h2>Useful details in, <em class="highlight">clear next steps out.</em></h2>
-            <p>Quotes are personalised around the route and the parcel. You can ask about domestic, international import, international export, air freight, sea freight, or commercial shipping.</p>
-            <p class="form-help">Need help first? Message Maya on WhatsApp at +91 91873 07510.</p>
+            <p>Quotes are personalised around the route and the parcel. Ask Maya Logistics about domestic courier, international import or export, express courier, air freight, ocean freight, or commercial shipping from Mangalore.</p>
+            <p class="form-help">Need help first? Message Maya on WhatsApp at +91 91873 07510 or visit our <a href="/price/" style="color:var(--red-700);font-weight:700;text-decoration:underline;">international shipping price calculator</a>.</p>
             <a class="whatsapp-link" href="https://wa.me/919187307510" target="_blank" rel="noreferrer">Open WhatsApp <span>↗</span></a>
           </aside>
           <ShippingCalculator client:load />
         </div>
         <RequestForm client:only="react" kind="quote"><p slot="fallback" role="status">Loading form…</p></RequestForm>
         <div id="shipping-calculator-results" class="quote-results-slot"></div>
+      </div>
+    </section>
+    <section class="section section-tight seo-guide-section" aria-labelledby="quote-guide-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="kicker">Before you request</span>
+            <h2 id="quote-guide-heading">How to request a courier quote in <em>Mangalore.</em></h2>
+            <p class="section-lead">Providing clear parcel information helps our team review the most practical domestic or international route for your shipment.</p>
+          </div>
+        </div>
+        <div class="seo-info-grid">
+          <article class="seo-info-card">
+            <h3>Details to include</h3>
+            <p>Share the destination country or city, parcel contents (documents, personal effects, or commercial items), approximate weight in kg, and box dimensions (length × width × height in cm) when available.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Domestic, express &amp; freight enquiries</h3>
+            <p>Use the form for domestic parcel shipping across India, international parcel shipping quotes from India, express courier options, and larger air or ocean freight requirements. Explore our full <a href="/services/">courier services</a>.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>How final charges are confirmed</h3>
+            <p>Calculator figures are helpful estimates. Final courier charges in Mangalore are confirmed by Maya Logistics staff after physical inspection, protective packing, and weighing at pickup or at our Kankanady desk.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Check rules &amp; talk to our team</h3>
+            <p>Review <a href="/shipping-rules/">shipping rules and restricted items</a> before packing. For special consignments or urgent guidance, <a href="/contact/">contact Maya Logistics</a> directly or check <a href="/price/">international shipping rates</a> first.</p>
+          </article>
+        </div>
       </div>
     </section>
   </main>

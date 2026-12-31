@@ -381,6 +381,16 @@ export default function ShippingCalculator() {
       currency: rate?.currency,
     };
 
+    if (!document.querySelector('.form-card')) {
+      try {
+        sessionStorage.setItem('maya:pending-quote-prefill', JSON.stringify(detail));
+      } catch {
+        // Ignore storage errors and still navigate to the quote form.
+      }
+      window.location.assign('/request-quote/');
+      return;
+    }
+
     window.dispatchEvent(new CustomEvent<QuotePrefillDetail>('maya:quote-prefill', { detail }));
     setTransferred(
       rate

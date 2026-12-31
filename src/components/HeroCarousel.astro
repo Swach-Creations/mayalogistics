@@ -2,11 +2,11 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 
 const slides = [
-  { file: 'domestic', title: 'Domestic Delivery', caption: 'Connecting destinations across India.', alt: 'Illustration of a Maya delivery truck on a palm-lined road' },
-  { file: 'air-freight', title: 'International Shipping', caption: 'Delivering beyond borders.', alt: 'Illustration of cargo being loaded at an airport' },
-  { file: 'pickup', title: 'Doorstep Pickup', caption: 'Convenient shipping from your doorstep.', alt: 'A courier handing a parcel to a customer at her door' },
-  { file: 'port', title: 'Freight Forwarding', caption: 'Reliable logistics solutions.', alt: 'Container cranes at a shipping terminal at sunset' },
-  { file: 'packing', title: 'Secure Packaging', caption: 'Every parcel handled with care.', alt: 'Illustration of a parcel being sealed at a warehouse packing station' },
+  { file: 'domestic', title: 'Domestic Delivery', caption: 'Connecting destinations across India.', alt: 'Maya Logistics domestic courier delivery truck on a coastal road in India' },
+  { file: 'air-freight', title: 'International Shipping', caption: 'Delivering beyond borders.', alt: 'International air freight cargo being loaded for overseas delivery from India' },
+  { file: 'pickup', title: 'Doorstep Pickup', caption: 'Convenient shipping from your doorstep.', alt: 'Maya Logistics courier picking up a parcel during doorstep pickup in Mangalore' },
+  { file: 'port', title: 'Freight Forwarding', caption: 'Reliable logistics solutions.', alt: 'Container cranes handling ocean freight shipments at a seaport terminal' },
+  { file: 'packing', title: 'Secure Packaging', caption: 'Every parcel handled with care.', alt: 'Courier parcel being carefully sealed and packed for safe shipping' },
 ];
 const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) calc(100vw - 48px), (max-width: 1228px) 48vw, 578px';
 ---
@@ -19,7 +19,7 @@ const sizes = '(max-width: 720px) min(540px, 100vw - 32px), (max-width: 980px) c
       return <img src={index === 0 ? src : undefined} srcset={index === 0 ? srcset : undefined}
         data-src={src} data-srcset={srcset}
         class:list={[{ current: index === 0 }]} aria-hidden={index !== 0}
-        sizes={sizes} alt={alt} width="1024" height="512" decoding="async"
+        sizes={sizes} alt={alt} width="1024" height="512" decoding={index === 0 ? 'sync' : 'async'}
         fetchpriority={index === 0 ? 'high' : undefined} />;
     })}
     <span class="hero-badge"><span></span> Across India &amp; worldwide</span>

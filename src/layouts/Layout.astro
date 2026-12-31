@@ -2,17 +2,36 @@
 import { ChevronDown, Menu, X } from 'lucide-react';
 import SocialLinks from '../components/SocialLinks.astro';
 import { shopLocation } from '../lib/shop-location';
+import {
+  BUSINESS_INFO,
+  buildCanonicalUrl,
+  buildOrganizationSchema,
+  buildWebsiteSchema,
+} from '../lib/seo';
 import '../styles/globals.css';
 
 interface Props {
   title: string;
   description?: string;
   noindex?: boolean;
+  ogType?: string;
+  structuredData?: Record<string, unknown>[];
 }
 
-const { title, description = 'Maya Logistics is a Mangalore-based courier service for reliable domestic and international shipping.', noindex = false } = Astro.props;
+const {
+  title,
+  description = 'Maya Logistics is a Mangalore-based courier service for reliable domestic and international shipping.',
+  noindex = false,
+  ogType = 'website',
+  structuredData = [],
+} = Astro.props;
 const path = Astro.url.pathname;
+const canonicalUrl = buildCanonicalUrl(path);
+const ogImageUrl = BUSINESS_INFO.logo;
 const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href));
+const schemas = noindex
+  ? []
+  : [buildOrganizationSchema(), buildWebsiteSchema(), ...structuredData];
 const companyLinks = [
   { href: '/company/', label: 'About Us' },
   { href: '/company/#mission', label: 'Mission & Vision' },
@@ -29,14 +48,25 @@ const companyLinks = [
     <meta name="description" content={description} />
     <meta name="viewport" content="width=device-width" />
     <meta name="theme-color" content="#071b35" />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="Maya Logistics" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL("/media/maya-logo.webp", Astro.site ?? Astro.url).href} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content="Maya Logistics — Courier service in Mangalore" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
     <link rel="icon" type="image/png" href="/maya-icon.png" />
-    {Astro.site && <link rel="canonical" href={new URL(path, Astro.site).toString()} />}
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
     <title>{title}</title>
+    {schemas.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
   </head>
   <body>
     <header class="site-header">
@@ -58,7 +88,7 @@ const companyLinks = [
             </ul>
           </details>
           <a aria-current={isActive('/services') ? 'page' : undefined} href="/services">Services</a>
-          <a data-nav-calculator href="/request-quote#shipping-calculator">Price</a>
+          <a aria-current={isActive('/price') ? 'page' : undefined} href="/price/">Price</a>
           <a aria-current={isActive('/shipping-rules') ? 'page' : undefined} href="/shipping-rules">Shipping rules</a>
           <a aria-current={isActive('/faqs') ? 'page' : undefined} href="/faqs">FAQs</a>
           <a aria-current={isActive('/contact') ? 'page' : undefined} href="/contact">Contact</a>
@@ -74,14 +104,14 @@ const companyLinks = [
       <div class="container footer-grid">
         <div>
           <a class="brand brand-footer" href="/">
-            <img class="brand-logo" src="/media/maya-logo.webp" alt="Maya Logistics" width="768" height="257" />
+            <img class="brand-logo" src="/media/maya-logo.webp" alt="Maya Logistics" width="768" height="257" loading="lazy" />
           </a>
           <p class="footer-intro">Reliable domestic and international courier service from Mangalore, built around clear communication and careful handling.</p>
           <a class="whatsapp-link" href="https://wa.me/919187307510" target="_blank" rel="noreferrer">WhatsApp Maya <span>↗</span></a>
         </div>
         <div>
           <p class="footer-label">Explore</p>
-          <a href="/company">About Maya</a><a href="/services">Services</a><a href="/track">Track shipment</a><a href="/faqs">FAQs</a><a href="/#google-reviews">Google reviews</a>
+          <a href="/company">About Maya</a><a href="/services">Services</a><a href="/price/">Price calculator</a><a href="/track">Track shipment</a><a href="/faqs">FAQs</a><a href="/#google-reviews">Google reviews</a>
         </div>
         <div>
           <p class="footer-label">Start shipping</p>
@@ -126,14 +156,5 @@ const companyLinks = [
     if (!event.target.closest('.company-nav') && company) company.open = false;
   });
   navigation?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
-  const calcNavLink = navigation?.querySelector<HTMLAnchorElement>('[data-nav-calculator]');
-  function syncCalcNavState() {
-    if (!calcNavLink) return;
-    const isCalcActive = location.pathname.replace(/\/+$/, '') === '/request-quote' && location.hash === '#shipping-calculator';
-    if (isCalcActive) calcNavLink.setAttribute('aria-current', 'location');
-    else calcNavLink.removeAttribute('aria-current');
-  }
-  syncCalcNavState();
-  window.addEventListener('hashchange', syncCalcNavState);
   matchMedia('(max-width: 980px)').addEventListener('change', () => setMenu(false));
 </script>

@@ -8,6 +8,10 @@ import HeroCarousel from '../components/HeroCarousel.astro';
 import InternationalShipping from '../components/InternationalShipping.astro';
 import OffersPopup from '../components/OffersPopup';
 import Layout from '../layouts/Layout.astro';
+import { buildHomeServicesSchema, buildWebPageSchema } from '../lib/seo';
+
+const pageTitle = 'Best Courier Service in Mangalore | Maya Logistics';
+const pageDescription = 'Looking for the best courier service in Mangalore? Maya Logistics offers reliable domestic courier services across India and international shipping to 220+ countries. Get express courier options, air and ocean freight support, careful packing, doorstep pickup and shipment tracking. Request a personalised shipping quote today!';
 
 const stats = [
   { value: '220+', label: 'Countries served', countTarget: 220, countSuffix: '+', countChars: 4 },
@@ -15,15 +19,20 @@ const stats = [
   { value: '20+ partners', label: 'Global courier network', countTarget: 20, countSuffix: '+', countAfter: ' partners', countChars: 3 },
   { value: 'Free pickup', label: 'Door-to-door in our service area' },
 ];
+
+const homeSchemas = [
+  buildWebPageSchema({ name: pageTitle, description: pageDescription, pathname: '/' }),
+  buildHomeServicesSchema(),
+];
 ---
 
-<Layout title="Maya Logistics | Domestic & International Courier Services in Mangalore" description="Maya Logistics provides domestic courier across India and international courier from Mangalore with doorstep pickup, packing, and clear support.">
+<Layout title={pageTitle} description={pageDescription} structuredData={homeSchemas}>
   <main>
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
           <span class="eyebrow">Courier service in Mangalore</span>
-          <h1>International courier services <em>from India.</em></h1>
+          <h1>Best Courier Service in Mangalore for <em>Domestic &amp; International Shipping</em></h1>
           <p class="hero-tagline" data-home-tagline>Move what matters, with Maya.</p>
           <PublishedSection section="home_intro"><p class="hero-description">Send documents and parcels from Mangalore across India or overseas. Maya can help with doorstep pickup, careful packing and tracking through delivery.</p></PublishedSection>
           <div class="hero-actions">
@@ -92,6 +101,36 @@ const stats = [
     <CourierPartners />
 
     <CustomerReviews />
+
+    <section class="section section-tight local-seo-section" aria-labelledby="local-seo-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="kicker">Trusted in Mangaluru &amp; Karnataka</span>
+            <h2 id="local-seo-heading">Courier &amp; logistics support built for <em>Mangalore.</em></h2>
+            <p class="section-lead">Based on Kankanady Bypass Road in Mangaluru, Maya Logistics brings together 20+ years of logistics experience and a global delivery network reaching 220+ countries.</p>
+          </div>
+        </div>
+        <div class="seo-info-grid">
+          <article class="seo-info-card">
+            <h3>Domestic &amp; international shipping</h3>
+            <p>Send documents, parcels, personal belongings, student shipments, and commercial orders across India or overseas. Compare <a href="/services/">domestic courier, international courier, express courier, and ocean freight services</a>.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Packing &amp; fragile parcel handling</h3>
+            <p>Every parcel benefits from practical packing advice and careful handling for fragile or valuable items. Review <a href="/shipping-rules/">shipping rules and restricted items</a> before preparing your shipment.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Doorstep pickup &amp; tracking</h3>
+            <p>Arrange free <a href="/request-pickup/">doorstep pickup</a> in Mangalore and nearby Karnataka areas, and follow updates through our <a href="/track/">shipment tracking page</a> with staff support when you need it.</p>
+          </article>
+          <article class="seo-info-card">
+            <h3>Transparent rates &amp; quotes</h3>
+            <p>Explore estimated charges on the <a href="/price/">international shipping price calculator</a>, submit details to <a href="/request-quote/">request a personalised quote</a>, or <a href="/contact/">contact Maya Logistics</a> on WhatsApp or email.</p>
+          </article>
+        </div>
+      </div>
+    </section>
 
     <section class="cta-section"><div class="container cta-grid"><div><span class="kicker" style="color:#ff9ba5;">Ready when you are</span><h2>Let’s get your shipment <em>moving.</em></h2><p>Tell us where it is going and we’ll help you choose the most practical next step.</p></div><div class="cta-card"><h3>Start with the details you have.</h3><p>You do not need to know the final price yet. Maya confirms the charge after packing and weighing.</p><div class="cta-card-actions"><a class="button button-red" href="/request-quote">Request a quote <span>→</span></a><a class="button button-outline" href="/request-pickup">Book a pickup <span>→</span></a></div></div></div></section>
   </main>
